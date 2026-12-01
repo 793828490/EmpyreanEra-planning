@@ -1,0 +1,17 @@
+### JetBrains
+# JetBrains IDE directory
+.idea/
+
+# CMake build directories
+cmake-build-*/
+
+# File-based project format
+*.iws
+*.iml
+
+# IntelliJ build output
+out/
+
+# 网站部署产物和打包临时目录
+/dist/
+/.site-build-*/
