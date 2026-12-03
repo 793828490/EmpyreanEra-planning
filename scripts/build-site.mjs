@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 // 网页源码所在的仓库根目录。
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
-// Sites 托管配置读取的静态部署目录。
+// 静态托管使用的网页输出目录。
 const output = join(root, "dist");
 // 仅将运行主页所需的文件和资源纳入部署包。
 const siteEntries = ["index.html", "styles.css", "data.js", "app.js", "assets"];

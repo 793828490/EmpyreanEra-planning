@@ -1,4 +1,18 @@
-/* 基础颜色、字号和内容宽度用于保持全站一致。 */
+/* 两款展示字只加载标题和标签用字；正文及新增字形使用设备上的中文字体。 */
+@font-face {
+  font-family: "Atlas XiaoWei";
+  src: url("./assets/fonts/display.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atlas HuangYou";
+  src: url("./assets/fonts/tabs.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* 标题用刻印感的字形，页签用窄笔画，长文与输入控件使用清晰的黑体。 */
 :root {
   color-scheme: dark;
   --ink: #0b151e;
@@ -10,10 +24,14 @@
   --gold: #e2c99a;
   --teal: #8dd5cf;
   --line: #29414c;
-  --serif: "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
-  --sans: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Atlas XiaoWei", "STZhongsong", "Songti SC", "Noto Serif CJK SC", serif;
+  --font-tab: "Atlas HuangYou", "DengXian", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-meta: "SFMono-Regular", Consolas, var(--font-body);
   --shell-width: 1344px;
-  font-family: var(--sans);
+  /* 正文锚点与左侧目录的起始线，均避开吸顶主导航。 */
+  --reading-offset: 5.75rem;
+  font-family: var(--font-body);
   background: var(--ink);
   color: var(--text);
   font-synthesis: none;
@@ -28,7 +46,9 @@ img { display: block; max-width: 100%; }
 button, input { font: inherit; }
 a { color: inherit; }
 h1, h2, h3, h4, p { margin: 0; }
-section[id], div[id] { scroll-margin-top: 1.5rem; }
+/* 锚点跳转时为顶端的栏目导航留出空间。 */
+section[id], div[id], main[id] { scroll-margin-top: var(--reading-offset); }
+[hidden] { display: none !important; }
 
 :focus-visible {
   outline: 2px solid var(--gold);
@@ -60,7 +80,8 @@ section[id], div[id] { scroll-margin-top: 1.5rem; }
 }
 
 h2 {
-  font-family: var(--serif);
+  font-family: var(--font-display);
+  font-weight: 400;
   font-size: clamp(2rem, 4vw, 3.3rem);
   line-height: 1.25;
   letter-spacing: .065em;
@@ -77,10 +98,11 @@ h2 {
 
 /* 站点标志取罗盘轮廓，导航在小屏仍保留独立点击区。 */
 .site-header {
-  position: relative;
-  z-index: 1;
-  background: var(--ink-deep);
-  border-bottom: 1px solid #263b44;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: linear-gradient(180deg, #152630, var(--ink-deep));
+  border-bottom: 1px solid #42514e;
 }
 
 .site-header__inner {
@@ -98,9 +120,9 @@ h2 {
   min-height: 2.75rem;
   color: var(--gold);
   text-decoration: none;
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-size: 1.28rem;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: .13em;
   white-space: nowrap;
 }
@@ -128,31 +150,166 @@ h2 {
   background: currentColor;
 }
 
-.site-nav { display: flex; gap: clamp(.2rem, 3.3vw, 2.75rem); }
+/* 三个栏目排成独立铭牌；悬停描边，选中时点亮整块铭牌。 */
+.site-nav { display: flex; align-items: center; gap: clamp(.3rem, .85vw, .8rem); }
 
 .site-nav a {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .65em;
+  min-width: clamp(5.8rem, 9vw, 8rem);
+  min-height: 2.75rem;
+  padding: .48rem clamp(.75rem, 1.65vw, 1.6rem);
+  border: 1px solid #42565c;
+  border-radius: .21rem;
+  background: linear-gradient(160deg, #21343e, #13232c);
+  color: #d3dedc;
+  box-shadow: inset 0 1px #ffffff0d, 0 2px #050d13;
+  text-decoration: none;
+  font: 400 1.14rem/1.25 var(--font-tab);
+  letter-spacing: .1em;
+  white-space: nowrap;
+  transition: transform .15s ease-out, border-color .15s ease-out;
+}
+
+.site-nav a::before {
+  content: "";
+  width: .4em;
+  height: .4em;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.site-nav a:hover {
+  border-color: #bba477;
+  transform: translateY(-1px);
+}
+
+/* 金色实底、填实的菱形与下沿指针共同标示当前栏目。 */
+.site-nav a[aria-current="page"] {
+  border-color: #f3d9a7;
+  background: linear-gradient(155deg, #f7e7c2 0%, #e3c38b 62%, #c8a269 100%);
+  color: #26251f;
+  box-shadow: inset 0 0 0 2px #ead0a1, inset 0 0 0 3px #947848, 0 3px #715a37, 0 5px 12px #0005;
+}
+.site-nav a[aria-current="page"]::before { background: currentColor; }
+.site-nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: .34rem solid transparent;
+  border-top-color: #dec08a;
+}
+.site-nav a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.library-page { min-height: 65vh; padding-block: clamp(3rem, 8vw, 7rem); }
+.library-page h1 { margin: 0 0 .75rem; font: 400 clamp(2rem, 5vw, 4rem)/1.2 var(--font-display); }
+.library-page p { color: var(--muted); }
+.library-empty { margin-top: 2rem; padding: 1.25rem 0; border-block: 1px solid var(--line); }
+
+/* 阅读区横跨视口，让目录从左边缘嵌入；正文在剩余空间内独立限宽。 */
+.world-reader {
+  display: grid;
+  grid-template-columns: clamp(10.5rem, 17vw, 15rem) minmax(0, 1fr);
+  gap: clamp(1.1rem, 3.4vw, 3.8rem);
+  padding-block: clamp(2.2rem, 4vw, 4rem);
+  padding-inline-end: clamp(1.1rem, 3.8vw, 4rem);
+  align-items: start;
+}
+.world-index {
+  position: sticky;
+  top: var(--reading-offset);
+  display: grid;
+  gap: .45rem;
+}
+.world-index p {
   display: flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: .35rem .5rem;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: .95rem;
-  letter-spacing: .06em;
-  white-space: nowrap;
-}
-
-.site-nav a:hover,
-.site-nav a:focus-visible {
+  gap: .75rem;
+  margin: 0 .9rem .45rem clamp(.85rem, 2vw, 1.85rem);
   color: var(--gold);
+  font-size: .88rem;
+  letter-spacing: .12em;
 }
+.world-index p::after { content: ""; flex: 1; height: 1px; background: #665944; }
+/* 右缘切角和内层景片构成书签；选中时签头向正文伸出一截。 */
+.world-index a {
+  --tip: 1.15rem;
+  --tab-outline: polygon(0 0, calc(100% - .45rem) 0, 100% .45rem,
+    calc(100% - var(--tip)) 100%, 0 100%);
+  --shade: linear-gradient(92deg, #06121af2, #0a1827ba 42%, #0a172338 86%);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: calc(100% - .85rem);
+  min-height: 4.35rem;
+  padding: .65rem var(--tip) .65rem clamp(.85rem, 2vw, 1.85rem);
+  clip-path: var(--tab-outline);
+  background-color: #63736c;
+  color: #eef0e8;
+  text-decoration: none;
+  text-shadow: 0 1px 4px #061017;
+  font: 400 clamp(1.18rem, 1.65vw, 1.48rem)/1.3 var(--font-tab);
+  letter-spacing: .08em;
+}
+/* 各章分别从苍冕山脉、星野大森林、断日大峡谷、赤炉大火山取景，复用页面已有的地图资源。 */
+.world-index a[href="#geography"]        { --scene: 60.4% 20.9%; --scene-small: 59% 20.9%; }
+.world-index a[href="#world-background"] { --scene: 12.5% 21.3%; --scene-small: 20.8% 21.3%; }
+.world-index a[href="#species-lore"]     { --scene: 11% 56.2%; --scene-small: 18% 56.2%; --scale: 1750%; }
+.world-index a[href="#bestiary"]         { --scene: 96% 48.1%; --scene-small: 90% 48.1%; }
+.world-index a::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px 1px 1px 0;
+  clip-path: var(--tab-outline);
+  background-image: var(--shade), url("./assets/map/晴空纪-世界地图.png");
+  background-position: center, var(--scene);
+  background-size: cover, auto var(--scale, 1420%);
+  background-repeat: no-repeat;
+}
+.world-index a:hover { color: white; background-color: #d4dec9; }
+.world-index a[aria-current="location"] {
+  --shade: linear-gradient(92deg, #382c20ee, #152329ad 44%, #0c182524 84%);
+  width: 100%;
+  background-color: #edc88f;
+  color: #ffedbc;
+}
+.world-index a[aria-current="location"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: .28rem;
+  background: #f4d69a;
+}
+/* 焦点画在切角内部，避免键盘焦点环被裁掉。 */
+.world-index a:focus-visible { background-color: #c9fff4; text-decoration: underline; text-underline-offset: .26em; }
+.world-index a:focus-visible::before { inset: 3px 3px 3px 0; }
+.world-content { width: min(100%, 72rem); min-width: 0; justify-self: center; }
+.reading-section + .reading-section {
+  margin-top: clamp(2.5rem, 5vw, 5rem);
+  border-top: 1px solid var(--line);
+  padding-top: clamp(1.6rem, 3vw, 2.8rem);
+}
+.reading-section:last-child { min-height: calc(100svh - var(--reading-offset)); }
+.reading-section h2 { font-size: clamp(1.8rem, 3.2vw, 2.85rem); }
+.reading-section > h2 { margin-bottom: 1.15rem; }
+.reading-section:focus:not(:focus-visible) { outline: 0; }
 
-/* 暴风龙占据右侧画幅，渐变在标题区保留阅读对比。 */
+/* 原画龙首位于上方四分之一；横幅从云层上沿取景，左侧为标题留出暗部。 */
 .hero {
   position: relative;
   isolation: isolate;
   display: grid;
-  min-height: clamp(29rem, 57vw, 44rem);
+  min-height: clamp(25rem, 40vw, 35rem);
   background: #0a1823;
   border-bottom: 1px solid var(--line);
 }
@@ -160,11 +317,13 @@ h2 {
 .hero__art {
   position: absolute;
   z-index: -2;
-  inset: 0 0 0 auto;
-  width: 78%;
+  top: 0;
+  right: max(0px, calc((100% - 110rem) / 2));
+  width: min(76%, 82rem);
   height: 100%;
   object-fit: cover;
-  object-position: center 43%;
+  object-position: center 7%;
+  mask-image: linear-gradient(90deg, transparent, #000 24%);
 }
 
 .hero::before {
@@ -173,22 +332,28 @@ h2 {
   z-index: -1;
   inset: 0;
   background:
-    linear-gradient(0deg, #0b151e 0%, transparent 30%),
-    linear-gradient(90deg, #0a1823 9%, #0a1823f5 25%, #0a1823a8 43%, #0a182325 68%, #0a18231a 100%);
+    linear-gradient(0deg, #0b151e 0%, transparent 24%),
+    linear-gradient(90deg, #0a1823 12%, #0a1823e8 30%, #0a182340 46%, transparent 58%);
+}
+
+/* 超宽屏将画幅收在正文附近，两侧云层渐隐避免出现硬边。 */
+@media (min-width: 110rem) {
+  .hero__art { mask-image: linear-gradient(90deg, transparent, #000 24%, #000 82%, transparent); }
 }
 
 .hero__inner {
   display: flex;
   position: relative;
   align-items: center;
-  padding-block: 3rem 5rem;
+  padding-block: 3rem;
 }
 
 .hero__copy { width: min(40%, 29rem); }
 
 .hero h1 {
   color: var(--text);
-  font-family: var(--serif);
+  font-family: var(--font-display);
+  font-weight: 400;
   font-size: clamp(4.25rem, 9vw, 8.3rem);
   line-height: 1.05;
   letter-spacing: .08em;
@@ -198,9 +363,9 @@ h2 {
 .hero__subtitle {
   margin-top: .75rem;
   color: var(--gold);
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-size: clamp(1.25rem, 2.7vw, 2.1rem);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: .15em;
 }
 
@@ -211,59 +376,7 @@ h2 {
   line-height: 1.8;
 }
 
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .75rem;
-  margin-top: 1.65rem;
-}
-
-.action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.9rem;
-  padding: .55rem .95rem;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  text-decoration: none;
-  font-weight: 700;
-  font-size: .9rem;
-  transition: color .18s ease, background-color .18s ease, border-color .18s ease;
-}
-
-.action--primary { color: #11202a; background: var(--gold); }
-.action--primary:hover { background: #f4dfb9; }
-.action--secondary { color: var(--text); background: #0c1922b0; border-color: #789698; }
-.action--secondary:hover { background: var(--panel-raised); border-color: var(--teal); }
-
-.hero__caption {
-  position: absolute;
-  bottom: 1.35rem;
-  right: 0;
-  text-align: right;
-  font-size: .84rem;
-  color: var(--gold);
-  letter-spacing: .11em;
-  text-shadow: 0 1px 4px var(--ink-deep);
-}
-
-/* 地图与正文并列，地域条目和共通规则占据下方整行。 */
-.world {
-  padding-block: clamp(3rem, 7vw, 6rem);
-  background: radial-gradient(ellipse at 73% 5%, #14242e 0%, var(--ink) 52%);
-}
-
-.world__inner {
-  display: grid;
-  grid-template-columns: minmax(0, .86fr) minmax(0, 1.48fr);
-  column-gap: clamp(2.5rem, 6vw, 6.25rem);
-  row-gap: clamp(2.5rem, 4.3vw, 4rem);
-  align-items: start;
-}
-
-.world__lead { align-self: center; }
-
+/* 世界设定依次呈现总览、法则、地域和机构。 */
 .world__summary {
   display: grid;
   gap: .8rem;
@@ -281,8 +394,8 @@ h2 {
 }
 
 .map-frame {
+  position: relative;
   display: grid;
-  aspect-ratio: 16 / 10;
   min-height: 7rem;
   background: #10232c;
   overflow: clip;
@@ -292,12 +405,36 @@ h2 {
 
 .map-frame img {
   width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition: transform .25s ease;
+  /* 加载前按底图比例占位，加载后按当前专题原图比例完整显示。 */
+  height: auto;
+  aspect-ratio: auto 3 / 2;
 }
 
-.map-frame:hover img { transform: scale(1.018); }
+/* 注记与底图共用比例坐标，点击任意标记仍可打开原图。 */
+.map-markers { position: absolute; inset: 0; pointer-events: none; }
+.map-pin {
+  position: absolute;
+  width: max-content;
+  max-width: 9em;
+  transform: translate(-50%, calc(-100% - .48rem));
+  padding: .18rem .45rem;
+  border: 1px solid var(--gold);
+  border-radius: .25rem;
+  background: #0b151ef2;
+  color: #fff2cf;
+  font-size: clamp(.7rem, 1.45vw, .9rem);
+  line-height: 1.35;
+  font-weight: 700;
+}
+.map-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border: .38rem solid transparent;
+  border-top: .48rem solid var(--gold);
+}
 
 .map-panel__caption {
   display: flex;
@@ -329,13 +466,35 @@ h2 {
   font-size: .9rem;
 }
 
-.world-section { grid-column: 1 / -1; }
+.world-section { margin-top: 2rem; }
 
 .world-section > h3 {
   margin-bottom: 1.15rem;
-  font: 700 clamp(1.35rem, 3vw, 1.75rem)/1.35 var(--serif);
+  font: 400 clamp(1.35rem, 3vw, 1.75rem)/1.35 var(--font-display);
   letter-spacing: .07em;
 }
+
+/* 文字资料按主题展开；窄屏让术语与较长释义上下排列。 */
+.archive-fold { border-block-start: 1px solid var(--line); }
+.archive-fold:last-child { border-block-end: 1px solid var(--line); }
+.archive-fold summary {
+  padding: .85rem .55rem;
+  cursor: pointer;
+  color: var(--gold);
+  font-weight: 650;
+}
+.archive-fold summary::marker { color: var(--teal); }
+.archive-fold > .region-list { margin: 0 0 1rem; }
+.lore-definitions { margin: 0 0 .85rem; padding-inline: .65rem; }
+.lore-definitions > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 4fr);
+  gap: 1rem;
+  padding: .75rem 0;
+  border-top: 1px solid var(--line);
+}
+.lore-definitions dt { color: var(--teal); font-weight: 650; }
+.lore-definitions dd { max-width: 54em; margin: 0; color: var(--muted); }
 
 .region-list, .rule-list {
   display: grid;
@@ -388,13 +547,7 @@ h2 {
 
 .region-list p + p, .rule-list p + p { margin-top: .45rem; }
 
-/* 搜索和分组共享焦点样式，卡片首要保留完整的方形设定图。 */
-.bestiary {
-  padding-block: clamp(3rem, 7vw, 6rem);
-  background: var(--ink-deep);
-  border-block: 1px solid var(--line);
-}
-
+/* 设定与图鉴共享搜索样式，插画保留原始方形构图。 */
 .bestiary__lead {
   display: flex;
   justify-content: space-between;
@@ -435,7 +588,7 @@ h2 {
   background: var(--muted);
 }
 
-#species-search {
+.species-search input {
   display: block;
   width: 100%;
   min-height: 3.05rem;
@@ -446,13 +599,13 @@ h2 {
   border-radius: 4px;
 }
 
-#species-search::placeholder { color: var(--muted); opacity: 1; }
+.species-search input::placeholder { color: var(--muted); opacity: 1; }
 
 .group-filters {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
-  margin-top: 1.65rem;
+  margin-block: .8rem 1.2rem;
 }
 
 .filter-button, .group-filters > button {
@@ -463,8 +616,8 @@ h2 {
   color: var(--muted);
   border: 1px solid #344f58;
   border-radius: 4px;
-  font-size: .88rem;
-  font-weight: 600;
+  font: 400 1.02rem/1.4 var(--font-tab);
+  letter-spacing: .045em;
   transition: color .18s ease, background-color .18s ease, border-color .18s ease;
 }
 
@@ -480,6 +633,9 @@ h2 {
 }
 
 .result-meta {
+  /* 搜索计数采用等宽数字，更新数量时便于逐位对读。 */
+  font-family: var(--font-meta);
+  font-variant-numeric: tabular-nums;
   min-height: 1.5rem;
   margin-block: 1rem .75rem;
   color: var(--muted);
@@ -546,7 +702,7 @@ h2 {
 }
 
 .species-card__title, .species-card__body h3 {
-  font: 700 clamp(1.2rem, 2.2vw, 1.6rem)/1.3 var(--serif);
+  font: 400 clamp(1.2rem, 2.2vw, 1.6rem)/1.3 var(--font-display);
   letter-spacing: .07em;
 }
 
@@ -631,7 +787,7 @@ h2 {
 
 .detail-title {
   margin-block: .18rem .45rem;
-  font: 700 clamp(1.9rem, 4vw, 2.95rem)/1.2 var(--serif);
+  font: 400 clamp(1.9rem, 4vw, 2.95rem)/1.2 var(--font-display);
   letter-spacing: .065em;
 }
 
@@ -656,71 +812,79 @@ h2 {
 }
 
 .site-footer__inner {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 1.2rem clamp(1.4rem, 5.5vw, 5.2rem);
-}
-
-.references h2 {
-  margin-bottom: .4rem;
-  font: 700 1rem/1.5 var(--sans);
-  letter-spacing: .03em;
-}
-
-.references ul {
   display: flex;
-  flex-wrap: wrap;
-  gap: .3rem 1.15rem;
-  margin: 0;
-  padding: 0;
-  color: var(--muted);
-  list-style-type: none;
-  font-size: .89rem;
-  overflow-wrap: anywhere;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.2rem;
 }
-
-.references a { text-underline-offset: .23em; }
-.references a:hover { color: var(--gold); }
 .site-footer__top { padding-top: .12rem; font-size: .9rem; white-space: nowrap; }
 
 /* 可用宽度变窄时，缩减列数，手机端让插图在标题上方完整呈现。 */
 @media (max-width: 1020px) {
   .species-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .hero__copy { width: min(48%, 25rem); }
+  /* 平板分栏保留龙角前方的负空间。 */
+  .hero__copy { width: min(43%, 25rem); }
   .region-list, .rule-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
   .site-header__inner { min-height: 4rem; }
-  .site-nav a { font-size: .9rem; }
+  .site-nav a { min-width: 0; padding-inline: .7rem; font-size: .92rem; }
   .hero { min-height: 0; }
-  .hero__art { width: 100%; height: min(87vw, 28rem); object-position: center 42%; }
-  .hero::before {
-    background: linear-gradient(0deg, var(--ink) 0%, #0a1823 28%, #0a1823e6 41%, #0a18234d 61%, #0a182300 85%);
+  /* 手机把插图放在文案上方，标题下移到龙颈以下的渐隐区域。 */
+  .hero__art {
+    width: 100%;
+    height: clamp(13rem, 70vw, 25rem);
+    mask-image: linear-gradient(180deg, #000 65%, transparent);
   }
-  .hero__inner { padding-top: min(60vw, 21rem); padding-bottom: 3.7rem; }
+  .hero::before {
+    background: linear-gradient(0deg, var(--ink), transparent 58%);
+  }
+  .hero__inner { padding-top: clamp(10rem, 53vw, 20rem); padding-bottom: 1.75rem; }
   .hero__copy { width: 100%; }
   .hero h1 { font-size: clamp(3.3rem, 12vw, 5.6rem); }
   .hero__subtitle { margin-top: .45rem; }
   .hero__description { margin-top: .8rem; }
-  .hero__actions { margin-top: 1.25rem; }
-  .hero__caption { bottom: .8rem; }
-  .world__inner { grid-template-columns: minmax(0, 1fr); }
+  /* 手机保留左侧四项，各标签压缩为两行，正文字号保持可读。 */
+  :root { --reading-offset: 4.85rem; }
+  .world-reader { grid-template-columns: 4rem minmax(0, 1fr); gap: .8rem; padding-inline-end: .75rem; }
+  .world-index { gap: .3rem; }
+  .world-index p { justify-content: center; margin: 0 0 .2rem; font-size: .78rem; letter-spacing: 0; }
+  .world-index p::after { display: none; }
+  .world-index a {
+    --tip: .42rem;
+    justify-content: center;
+    width: calc(100% - .25rem);
+    min-height: 3.8rem;
+    padding: .42rem .38rem .42rem .15rem;
+    font-size: .9rem;
+    letter-spacing: .03em;
+  }
+  .world-index a::before { background-position: center, var(--scene-small); }
+  .world-index a[aria-current="location"]::after { width: .15rem; }
+  /* 给两个汉字和字距都留足宽度，四字标签始终排成两行。 */
+  .world-index a > span { width: 2.25em; text-align: center; }
+  .world-index .wide-label { display: none; }
   .bestiary__lead { align-items: stretch; flex-direction: column; }
   .species-search { width: 100%; }
   .species-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .site-footer__inner { grid-template-columns: 1fr auto; }
-  .site-footer__inner .references { grid-row: 2; grid-column: 1 / -1; }
+  .lore-definitions > div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
 }
 
 @media (max-width: 455px) {
   .site-brand { gap: .6rem; font-size: 1.1rem; }
   .site-mark { width: .95rem; height: .95rem; }
   .site-mark::after { inset: 5px; }
-  .site-nav { gap: .1rem; }
-  .site-nav a { padding-inline: .3rem; }
+  /* 窄屏压缩铭牌间距，保留一行导航和完整的栏目名称。 */
+  .site-header__inner { gap: .4rem; }
+  .site-nav { gap: .18rem; }
+  .site-nav a { padding-inline: clamp(.39rem, calc(3.8vw - .38rem), .78rem); font-size: .875rem; letter-spacing: 0; }
+  .site-nav a::before { display: none; }
   .region-list, .rule-list { grid-template-columns: minmax(0, 1fr); }
+  .world-reader { grid-template-columns: 3.65rem minmax(0, 1fr); gap: .6rem; padding-inline-end: .5rem; }
+  .species-grid { grid-template-columns: minmax(0, 1fr); }
+  .species-card { display: grid; grid-template-columns: minmax(4.5rem, .7fr) minmax(0, 1.2fr); align-items: center; }
+  .species-card__image { border-bottom: 0; }
   .species-card__body { padding: .62rem .65rem .7rem; }
   .species-card__summary, .species-card__body p { font-size: .85rem; }
   .species-dialog { width: calc(100% - 1rem); padding: .85rem; }
@@ -728,8 +892,15 @@ h2 {
   .detail-image, .detail-layout > img { max-height: 43dvh; }
 }
 
+/* 横屏手机减少书签高度，四个入口在页头下均可触达。 */
+@media (max-height: 480px) {
+  .world-index p { display: none; }
+  .world-index a { min-height: 2.75rem; padding-block: .2rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .site-nav a { transition: none; }
+  .site-nav a:hover { transform: none; }
   html { scroll-behavior: auto; }
-  .action, .filter-button, .group-filters > button, .species-card, .map-frame img { transition: none; }
-  .map-frame:hover img { transform: none; }
+  .filter-button, .group-filters > button, .species-card { transition: none; }
 }

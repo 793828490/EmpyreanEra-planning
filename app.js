@@ -1,7 +1,246 @@
 "use strict";
 
+// 三个资料栏目共用浏览器地址，世界页内的小节保留各自的锚点。
+class LibraryNavigation {
+  /** @type {NodeListOf<HTMLElement>} 可独立显示的一级栏目。 */
+  pages = document.querySelectorAll("[data-library-page]");
+  /** @type {NodeListOf<HTMLAnchorElement>} 与栏目一一对应的主导航链接。 */
+  links = document.querySelectorAll(".site-nav a");
+
+  /** 首次打开、点击锚点或使用浏览器历史记录时同步栏目。 */
+  constructor() {
+    this.showCurrentPage();
+    window.addEventListener("hashchange", () => this.showCurrentPage());
+  }
+
+  /** 显示地址所指小节的所属栏目，直接访问首页时默认显示世界。 */
+  showCurrentPage() {
+    // 深链接可以指向栏目本身，也可以指向世界页内的地图或图鉴。
+    const target = document.getElementById(window.location.hash.slice(1));
+    // 没有栏目锚点时使用首页的世界栏目。
+    const current = target?.closest("[data-library-page]") ?? this.pages[0];
+    // 隐藏栏目中的锚点须在栏目显示后重新定位。
+    const changed = current.hidden;
+    for (const page of this.pages) page.hidden = page !== current;
+    for (const link of this.links) {
+      if (link.hash.slice(1) === current.id) {
+        link.setAttribute("aria-current", "page");
+        document.title = link.textContent + "｜晴空纪资料库";
+        document.querySelector(".skip-link").href = link.hash;
+        document.querySelector(".site-footer__top").href = link.hash;
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    }
+    if (changed && target) {
+      current.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: "instant" });
+    }
+  }
+}
+
+// 世界目录用原生锚点跳转，滚动时仅更新当前阅读位置。
+class WorldSectionNavigation {
+  /** @type {HTMLElement} 世界栏目容器，切换到其他栏目时暂停定位。 */
+  page = document.getElementById("world");
+  /** @type {HTMLAnchorElement[]} 按正文顺序排列的目录链接。 */
+  links = Array.from(this.page.querySelectorAll(".world-index a"));
+  /** @type {HTMLElement[]} 由链接锚点直接对应的章节元素。 */
+  sections = this.links.map((link) => document.getElementById(link.hash.slice(1)));
+  /** @type {Array<{top: number, fits: boolean}>} 首屏与四章的对齐位置，以及各自能否在一屏完整读完。 */
+  stops = [];
+  /** @type {HTMLAnchorElement|null} 当前高亮的目录链接。 */
+  activeLink = this.page.querySelector(".world-index [aria-current]");
+  /** @type {number|null} 本次滚轮或单指滑动的起点，其他输入方式保持原生定位。 */
+  gestureStart = null;
+  /** @type {number} 上次收到滚动通知时的位置，避免异步滚轮回调把新位置当作起点。 */
+  lastScrollTop = window.scrollY;
+  /** @type {MediaQueryList} 系统减少动态效果偏好，开启时关闭磁吸。 */
+  reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /** @type {number} 待执行的吸附动画帧，用户接手时立即取消。 */
+  snapFrame = 0;
+
+  /** 首次测量章节位置，并在视口或正文高度变化后重新测量。 */
+  constructor() {
+    // 展开设定、筛选图鉴或切换栏目都可能改变章节的实际位置。
+    const layout = new ResizeObserver(() => this.measureSections());
+    layout.observe(document.body);
+    for (const section of this.sections) layout.observe(section);
+    window.addEventListener("resize", () => this.measureSections());
+    window.addEventListener("scroll", () => this.updateLocation(), { passive: true });
+    this.measureSections();
+    this.bindSectionSnap();
+  }
+
+  /** 只记录世界页的纵向阅读手势，保留拖动滚动条、快捷键与深链接的落点。 */
+  bindSectionSnap() {
+    // 合并一次触控板手势的连续滚轮事件，滑动停稳后只决定一次落点。
+    let settleTimer = 0;
+    const deferSnap = (delay) => {
+      window.clearTimeout(settleTimer);
+      if (this.gestureStart !== null) settleTimer = window.setTimeout(() => this.snapNearBoundary(), delay);
+    };
+    this.page.addEventListener("wheel", (event) => {
+      window.clearTimeout(settleTimer);
+      this.stopSnap();
+      // 横向滚动和缩放不参与章节定位。
+      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) {
+        this.gestureStart = null;
+      } else {
+        this.gestureStart ??= this.lastScrollTop;
+      }
+    }, { passive: true });
+    // 点击链接、拖动滚动条和键盘定位会接管上一次手势。
+    const release = () => {
+      window.clearTimeout(settleTimer);
+      this.stopSnap();
+      this.gestureStart = null;
+    };
+    document.addEventListener("pointerdown", release, { capture: true, passive: true });
+    window.addEventListener("keydown", release);
+    window.addEventListener("hashchange", release);
+    this.reducedMotion.addEventListener("change", release);
+    this.page.addEventListener("touchmove", (event) => {
+      // 滑动才参与吸附，点按搜索框、多指缩放仍由浏览器处理。
+      if (event.touches.length === 1) this.gestureStart ??= this.lastScrollTop;
+      else release();
+    }, { passive: true });
+
+    if ("onscrollend" in document) {
+      document.addEventListener("scrollend", () => deferSnap(90));
+    } else {
+      // 旧版移动浏览器在手指离开、惯性结束后再执行定位。
+      let touching = false;
+      // 手指仍停在屏幕上时不启动回弹计时器。
+      const afterScroll = () => { if (!touching) deferSnap(160); };
+      document.addEventListener("touchstart", () => { touching = true; }, { passive: true });
+      // 所有触点释放后才允许吸附。
+      const endTouch = (event) => {
+        touching = event.touches.length > 0;
+        afterScroll();
+      };
+      document.addEventListener("touchend", endTouch, { passive: true });
+      document.addEventListener("touchcancel", endTouch, { passive: true });
+      document.addEventListener("scroll", afterScroll, { passive: true });
+    }
+  }
+
+  /** 在惯性结束后吸向前进方向附近的章节起点；长篇正文中间可自由停留。 */
+  snapNearBoundary() {
+    // 使用手势实际位移判断方向，避开刚离开的吸附点。
+    const origin = this.gestureStart;
+    this.gestureStart = null;
+    if (origin === null || this.page.hidden || this.reducedMotion.matches || document.querySelector("dialog[open]")) return;
+    // 读取原生滚动的终点，用实际位移区分向上、向下与原地操作。
+    const position = window.scrollY;
+    const travel = position - origin;
+    if (Math.abs(travel) < 8) return;
+    const direction = Math.sign(travel);
+    // 从对齐的短章出发，明确的一格滚轮或一次滑动只跨越相邻的一章。
+    const current = this.stops.findIndex((stop) => Math.abs(stop.top - origin) <= 4);
+    if (current >= 0 && Math.abs(travel) >= 64) {
+      const adjacent = this.stops[current + direction];
+      // 上翻只跨过可以一屏读完的前一章，以免跳过长章末尾。
+      if (adjacent && (direction > 0 ? this.stops[current] : adjacent).fits) {
+        this.animateSnap(position, adjacent.top);
+        return;
+      }
+    }
+    // 接近边界时可向前吸附约五分之一屏，越过边界后只修正很小的余量。
+    const reach = Math.min(200, window.innerHeight * 0.22);
+    const overshoot = Math.min(48, reach / 3);
+    let nearest = null;
+    // 首屏与四章共用已缓存的阈值，结束滚动时无需重新读取布局。
+    for (const { top: boundary } of this.stops) {
+      // 正数代表即将抵达该边界，负数代表已经越过。
+      const distance = (boundary - position) * direction;
+      if ((boundary - origin) * direction <= 1 || distance < -overshoot || distance > reach) continue;
+      if (nearest === null || Math.abs(boundary - position) < Math.abs(nearest - position)) nearest = boundary;
+    }
+    if (nearest !== null && Math.abs(nearest - position) > 1) {
+      this.animateSnap(position, nearest);
+    }
+  }
+
+  /** 取消尚未执行的吸附帧，让新的滚轮、触摸或键盘输入立即接管。 */
+  stopSnap() {
+    if (this.snapFrame) {
+      window.cancelAnimationFrame(this.snapFrame);
+      this.snapFrame = 0;
+    }
+  }
+
+  /**
+   * 以短促的减速位移对齐到标题，高刷新率屏幕也按相同时长播放。
+   * @param {number} from 手势自然结束时的纵向位置，单位为像素。
+   * @param {number} to 章节吸附位置，单位为像素。
+   */
+  animateSnap(from, to) {
+    // 短程对齐用 240 毫秒，整章切换按距离略延长，最多 460 毫秒。
+    const start = performance.now();
+    const duration = Math.min(460, Math.max(240, Math.abs(to - from) * 0.7));
+    // 逐帧定位可由新输入立即打断，避免原生平滑动画吞掉反向滚轮。
+    const advance = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const remaining = (1 - progress) ** 3;
+      window.scrollTo({ top: to + (from - to) * remaining, behavior: "instant" });
+      this.snapFrame = progress < 1 ? requestAnimationFrame(advance) : 0;
+    };
+    this.snapFrame = requestAnimationFrame(advance);
+  }
+
+  /** 缓存各节的阅读起点，使滚动过程只需比较坐标。 */
+  measureSections() {
+    if (this.page.hidden) return;
+    // 采用与浏览器锚点跳转相同的页头留白。
+    const offset = parseFloat(getComputedStyle(this.sections[0]).scrollMarginTop);
+    // 将视口内的章节位置换算为文档坐标。
+    const scrollTop = window.scrollY;
+    // 首屏包含顶部栏，正文章节则从吸顶栏下方开始计算可读高度。
+    const height = document.documentElement.clientHeight;
+    const hero = this.page.querySelector(".hero").getBoundingClientRect();
+    this.stops = [{ top: 0, fits: hero.bottom + scrollTop <= height + 1 }];
+    for (const section of this.sections) {
+      // 标题和内容能完全放入视口时才允许一格切章。
+      const bounds = section.getBoundingClientRect();
+      this.stops.push({ top: bounds.top + scrollTop - offset, fits: bounds.height <= height - offset + 1 });
+    }
+    // 内容较短时，滚动到底也能选中最后一个章节。
+    const maxScroll = document.documentElement.scrollHeight - height;
+    if (maxScroll > 0) {
+      const last = this.stops[this.stops.length - 1]; // 末节起点最多取页面可到达的最底位置。
+      last.top = Math.min(last.top, maxScroll);
+    }
+    this.updateLocation();
+  }
+
+  /** 根据实际滚动位置标记一个活动链接，保留浏览器原有的锚点历史。 */
+  updateLocation() {
+    // 合成线程有时会在滚轮监听器执行前移动页面，此处留存上一帧的实际位置。
+    this.lastScrollTop = window.scrollY;
+    if (this.page.hidden || !this.stops.length) return;
+    // 一像素余量覆盖缩放和锚点对齐产生的取整差异。
+    const position = this.lastScrollTop + 1;
+    let index = this.stops.length - 1;
+    while (index > 1 && position < this.stops[index].top) index--;
+    // 首屏和地图共用第一个目录项，只在跨章时更新可访问状态。
+    const link = this.links[index - 1];
+    if (link === this.activeLink) return;
+    this.activeLink?.removeAttribute("aria-current");
+    link.setAttribute("aria-current", "location");
+    this.activeLink = link;
+  }
+}
+
 // 图鉴页面的 DOM、查询条件与详情对话框仅由当前页面实例管理。
 class EmpyreanAtlas {
+  /** @type {HTMLInputElement} 种族设定区的搜索框，与图鉴区共用查询条件。 */
+  loreSearch = document.querySelector("#lore-search");
+  /** @type {HTMLElement} 设定区内显示的文字检索结果数量。 */
+  loreResult = document.querySelector("#lore-meta");
+  /** @type {Array<{panel: HTMLDetailsElement, rows: Array<{node: HTMLElement, terms: string}>, openBeforeSearch: boolean|null}>} 文字条目的搜索索引及分组展开状态。 */
+  loreGroups = [];
+
   /**
    * 将世界观与种族资料挂载到页面。
    * @param {{groups: Array, world: object}} data 分组图鉴与世界设定。
@@ -26,9 +265,17 @@ class EmpyreanAtlas {
     }
 
     this.drawWorld();
+    // 为文字设定建立一次索引，后续筛选复用已有节点。
+    this.drawLore(data.world.loreSections);
     this.drawFilters();
     this.renderResults();
-    this.search.addEventListener("input", () => this.renderResults());
+    // 任一入口输入时同步关键词，每次只筛选一次文字与插画。
+    for (const [input, other] of [[this.search, this.loreSearch], [this.loreSearch, this.search]]) {
+      input.addEventListener("input", () => {
+        other.value = input.value;
+        this.renderResults();
+      });
+    }
     this.dialog.querySelector("[data-close-dialog]").addEventListener("click", () => this.dialog.close());
     this.dialog.addEventListener("click", (event) => {
       // 通过边界确认落点在遮罩上，表格及插图内的点击保留详情。
@@ -64,7 +311,7 @@ class EmpyreanAtlas {
     return text.normalize("NFKC").toLocaleLowerCase("zh-CN").trim();
   }
 
-  /** 填充地理概况、各地区的关联条目、生态规则及资料来源。 */
+  /** 填充世界背景、基本法则、地域图鉴入口与地图。 */
   drawWorld() {
     const { world } = this.data;
     document.querySelector("#world-summary").replaceChildren(this.element("p", world.intro));
@@ -72,6 +319,10 @@ class EmpyreanAtlas {
     const regions = world.regions.map((region) => {
       const card = this.element("article", "", "region-card");
       card.append(this.element("h4", region.name), this.element("p", region.overview));
+      // 展示已有的聚落名，便于对照所属地域与交通说明。
+      if (region.settlements.length) {
+        card.append(this.element("p", "聚落 · " + region.settlements.join("、"), "region-route"));
+      }
       if (region.route) card.append(this.element("p", region.route, "region-route"));
       const related = this.element("div", "", "region-links");
       for (const name of region.species) {
@@ -92,55 +343,123 @@ class EmpyreanAtlas {
     });
     document.querySelector("#rules-list").replaceChildren(...rules);
 
-    const references = world.references.map((source) => {
-      const item = this.element("li");
-      const link = this.element("a", source.label, "text-link");
-      link.href = source.href;
-      item.append(link);
-      return item;
-    });
-    document.querySelector("#references-list").replaceChildren(...references);
     this.drawMapChooser(world.maps);
   }
 
   /**
-   * 创建地图图层选择，并同步图片说明和原图链接。
-   * @param {Array} maps 依默认显示顺序排列的三种地图。
+   * 生成地图专题选择器，在底图上标注所选专题已知的代表地域。
+   * @param {Array} maps 地图专题列表，首项提供共用底图，markers 为可选的百分比坐标注记。
    */
   drawMapChooser(maps) {
-    const panel = document.querySelector("#geography");
+    // 地图面板及显示当前图件的图片节点。
+    const panel = document.querySelector("#geography .map-panel");
     const image = panel.querySelector("#map-image");
+    // 图题和两处可打开原图的入口随当前图件更新。
     const heading = panel.querySelector(".map-panel__caption h3");
-    const links = panel.querySelectorAll("a");
+    const links = panel.querySelectorAll(".map-frame, .map-panel__caption a");
+    // 专题按钮容器、地域注记层和随切换朗读的说明。
     const buttons = this.element("div", "", "map-choices");
+    const markers = this.element("span", "", "map-markers");
     const note = this.element("p", "", "map-note");
     buttons.setAttribute("role", "group");
-    buttons.setAttribute("aria-label", "切换地图");
+    buttons.setAttribute("aria-label", "世界地图专题");
+    markers.setAttribute("aria-hidden", "true");
     note.setAttribute("aria-live", "polite");
     panel.prepend(buttons);
+    image.after(markers);
     panel.append(note);
 
+    /**
+     * 显示专题资料，并在共用底图时复用已加载的图片。
+     * @param {object} map 当前选中的地图专题记录。
+     */
     const activate = (map) => {
-      const path = "./assets/" + map.image;
+      // 未提供独立图件的专题沿用首项的底图和替代说明。
+      const artwork = map.image ? map : maps[0];
+      // 地图文件统一从项目地图资源目录读取。
+      const path = "./assets/map/" + artwork.image;
       if (image.getAttribute("src") !== path) image.src = path;
-      image.alt = "《晴空纪》" + map.title + "，" + map.caption;
+      image.alt = artwork.alt;
       heading.textContent = map.title;
       note.textContent = map.caption;
       for (const link of links) link.href = path;
-      links[0].setAttribute("aria-label", "打开" + map.title + "原图");
+      links[0].setAttribute("aria-label", "打开" + artwork.title + "原图");
+      // 百分比锚点随底图缩放，标示资料涉及的地域或岛屿。
+      markers.replaceChildren(...(map.markers ?? []).map((point) => {
+        // 每条注记对应图上一处地域标签。
+        const pin = this.element("span", point.label, "map-pin");
+        pin.style.left = point.x + "%";
+        pin.style.top = point.y + "%";
+        return pin;
+      }));
       for (const button of buttons.children) {
-        button.setAttribute("aria-pressed", String(button.value === map.image));
+        button.setAttribute("aria-pressed", String(button.value === map.label));
       }
     };
 
-    for (const [map, label] of maps.map((map, index) => [map, ["种族与怪兽", "疆域与据点", "城镇交通"][index]])) {
-      const button = this.element("button", label, "filter-button");
+    for (const map of maps) {
+      // 按专题名称生成按钮，共用底图的专题也可单独选择。
+      const button = this.element("button", map.label, "filter-button");
       button.type = "button";
-      button.value = map.image;
+      button.value = map.label;
       button.addEventListener("click", () => activate(map));
       buttons.append(button);
     }
     activate(maps[0]);
+  }
+
+  /**
+   * 按主题生成可展开的文字设定，保存正文与名称供搜索。
+   * @param {Array<{title: string, entries: Array<{title: string, description: string}>}>} sections 按阅读顺序排列的设定分组。
+   */
+  drawLore(sections) {
+    // 文字设定目录，分组只在页面初始化时创建。
+    const list = document.querySelector("#lore-list");
+    for (const section of sections) {
+      // 原生折叠面板支持鼠标和键盘，标题始终可见。
+      const panel = this.element("details", "", "archive-fold");
+      // 同一分组的术语和释义共用一个定义列表。
+      const definitions = this.element("dl", "", "lore-definitions");
+      // 索引保留条目节点，搜索时只更新可见性。
+      const rows = section.entries.map((entry) => {
+        // 名称与释义一起筛选，保持定义列表的语义完整。
+        const node = this.element("div");
+        node.append(this.element("dt", entry.title), this.element("dd", entry.description));
+        definitions.append(node);
+        return { node, terms: this.normalize([section.title, entry.title, entry.description].join(" ")) };
+      });
+      panel.append(this.element("summary", section.title), definitions);
+      list.append(panel);
+      this.loreGroups.push({ panel, rows, openBeforeSearch: null });
+    }
+  }
+
+  /**
+   * 展开含搜索结果的设定分组，清空搜索后恢复读者原有的展开状态。
+   * @param {string[]} terms 已归一化的搜索词，空数组表示显示全部。
+   * @returns {number} 匹配的文字条目数量。
+   */
+  filterLore(terms) {
+    let total = 0;
+    for (const group of this.loreGroups) {
+      let visible = 0;
+      for (const row of group.rows) {
+        row.node.hidden = !terms.every((term) => row.terms.includes(term));
+        if (!row.node.hidden) visible++;
+      }
+      group.panel.hidden = visible === 0;
+      if (terms.length) {
+        group.openBeforeSearch ??= group.panel.open;
+        group.panel.open = visible > 0;
+      } else if (group.openBeforeSearch !== null) {
+        group.panel.open = group.openBeforeSearch;
+        group.openBeforeSearch = null;
+      }
+      total += visible;
+    }
+    // 零匹配时保留章节标题、检索框及左栏锚点，方便直接修改查询。
+    this.loreResult.textContent = total ? "设定 " + total + " 条" : "暂无匹配的文字设定。";
+    return total;
   }
 
   /** 创建图鉴分类按钮，分类筛选与搜索词可同时生效。 */
@@ -166,9 +485,11 @@ class EmpyreanAtlas {
     const terms = this.normalize(this.search.value).split(/\s+/).filter(Boolean);
     const matches = [...this.entries.values()].filter((entry) =>
       (!this.group || entry.group === this.group) && terms.every((term) => entry.terms.includes(term)));
-    this.result.textContent = "显示 " + matches.length + " / " + this.entries.size + " 个条目";
+    // 关键词同时查询文字与插画，插画分类只影响下方插画数。
+    const loreCount = this.filterLore(terms);
+    this.result.textContent = "设定 " + loreCount + " 条 · 插画 " + matches.length + " / " + this.entries.size + " 幅";
     if (!matches.length) {
-      this.grid.replaceChildren(this.element("p", "未找到匹配条目。可换一个关键词或选择「全部」。", "empty-state"));
+      this.grid.replaceChildren(this.element("p", "暂无匹配的种族插画。", "empty-state"));
       return;
     }
     this.grid.replaceChildren(...matches.map((entry) => this.makeCard(entry)));
@@ -244,4 +565,6 @@ class EmpyreanAtlas {
   }
 }
 
+new LibraryNavigation();
 new EmpyreanAtlas(window.empyreanAtlasData);
+new WorldSectionNavigation();
