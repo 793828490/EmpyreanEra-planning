@@ -110,14 +110,21 @@ def tint(color, alpha):
     return (*ImageColor.getrgb(color), alpha)
 
 
-def draw_border(sheet, realm, road_map):
-    """根据 realm 疆域多边形着色；交通页 road_map 减淡国界。"""
-    # 先着半透明面色，再描明暗双边，兼顾亮雪背景和深林背景。
-    vertices = [point(*coords) for coords in realm["polygon"]]
-    color = realm["color"]
-    sheet.poly(vertices, tint(color, 26 if road_map else 107))
-    sheet.line(vertices + vertices[:1], (14, 33, 33, 170), 2.7 if road_map else 5.6)
-    sheet.line(vertices + vertices[:1], tint(color, 165 if road_map else 250), 1.4 if road_map else 3.5)
+def draw_borders(sheet, realms, road_map):
+    """按 realms 着色，在 sheet 上将相同端点的共界仅描一次；交通页减淡边线。"""
+    # 无方向的边键识别两国逆序描出的同一界段，统一用象牙白色标示共界。
+    edges = {}
+    for realm in realms:
+        vertices = [point(*coords) for coords in realm["polygon"]]
+        sheet.poly(vertices, tint(realm["color"], 30 if road_map else 107))
+        for a,b in pairwise(vertices+vertices[:1]):
+            edge = tuple(sorted((a,b)))
+            edges[edge] = "#fff0cf" if edge in edges else realm["color"]
+    # 分两遍先铺全图深色轮廓，再上各界段线色，避免折点之间相互截断。
+    for edge in edges:
+        sheet.line(edge, (14,33,33,170), 2.7 if road_map else 5.6)
+    for edge,color in edges.items():
+        sheet.line(edge, tint(color,170 if road_map else 250), 1.4 if road_map else 3.5)
 
 
 def road_segments(points, on, off):
@@ -159,6 +166,11 @@ def site_mark(sheet, x, y, kind, color):
     elif kind == "town":
         sheet.circle(x, y, 6, "#122725")
         sheet.circle(x, y, 4.1, color)
+    elif kind == "junction":
+        # 路口仅用圆环，避免误作城镇或独立村落。
+        sheet.circle(x,y,5,DARK)
+        sheet.circle(x,y,3.6,"#ffcb69")
+        sheet.circle(x,y,1.9,DARK)
     else:
         sheet.rect((x-5.5,y-5.5,x+5.5,y+5.5), "#122725")
         sheet.rect((x-3.5,y-3.5,x+3.5,y+3.5), color)
@@ -223,11 +235,15 @@ def draw_labels(sheet, sites, realms, road_samples, road_map):
     for site,x,y,color,words,size,box,subtitle in labels:
         l,t,r,b = box
         capital = site["kind"] == "capital"
-        sheet.rect(box, DARK if capital else (246,240,222,239), 2.4, color if capital else DARK)
-        sheet.text(((l+r)/2, t+11 if subtitle else (t+b)/2), words, size, "bold", "#fff6dd" if capital else DARK, "mm")
+        # 荒路与路口标注使用深青底，与浅色村镇标签区分。
+        travel_label = site["kind"] in ("junction","route")
+        dark_label = capital or travel_label
+        sheet.rect(box, DARK if dark_label else (246,240,222,239), 2.4, color if capital else DARK)
+        sheet.text(((l+r)/2, t+11 if subtitle else (t+b)/2), words, size, "bold", "#94ece1" if travel_label else "#fff6dd" if capital else DARK, "mm")
         if subtitle:
             sheet.text(((l+r)/2,b-9),subtitle,12,"body","#e5e6cd","mm")
-        site_mark(sheet, x, y, site["kind"] if site["realm"] else "outside", color)
+        if site["kind"] != "route":
+            site_mark(sheet, x, y, site["kind"] if site["realm"] or travel_label else "outside", color)
 
 
 def draw_map(sheet, data, road_map):
@@ -240,11 +256,14 @@ def draw_map(sheet, data, road_map):
     base = Image.blend(base, Image.new("RGB", base.size, DARK), 0.30 if road_map else 0.24)
     sheet.image.paste(base.resize((scaled(MAP_W),scaled(MAP_H)), Image.Resampling.LANCZOS),
                       (scaled(FRAME_X),scaled(FRAME_Y)))
-    for realm in data["realms"]:
-        draw_border(sheet, realm, road_map)
-    by_id = {site["id"]: point(site["x"], site["y"]) for site in data["sites"]}
+    draw_borders(sheet, data["realms"], road_map)
+    # 路口仅供路径端点和交通页标注，始终独立于聚落名册。
+    junctions = data.get("junctions", [])
+    by_id = {site["id"]: point(site["x"], site["y"]) for site in [*data["sites"], *junctions]}
+    labels = list(data["sites"])
     road_samples = []
     if road_map:
+        labels.extend(dict(item,kind="junction",realm=0) for item in junctions)
         # 依道路等级从低到高绘制，交会处让主干道保持完整。
         for kind in ("hidden", "minor", "main"):
             for road in data["roads"]:
@@ -252,10 +271,14 @@ def draw_map(sheet, data, road_map):
                     continue
                 points = [by_id[road["from"]], *[point(*coords) for coords in road["via"]], by_id[road["to"]]]
                 draw_road(sheet, points, kind)
+                # 在谷底路段就地标出这条绕险荒路，让读者直接在图上追踪走向。
+                if road["name"] == "断日谷底径" and road["via"]:
+                    x,y = road["via"][len(road["via"])//2]
+                    labels.append(dict(name=road["name"],x=x,y=y,kind="route",realm=0))
                 for (x1,y1), (x2,y2) in pairwise(points):
                     steps = max(1, math.ceil(math.hypot(x2-x1,y2-y1)/5))
                     road_samples.extend((x1+(x2-x1)*i/steps, y1+(y2-y1)*i/steps) for i in range(steps))
-    draw_labels(sheet, data["sites"], data["realms"], road_samples, road_map)
+    draw_labels(sheet, labels, data["realms"], road_samples, road_map)
 
 
 def side_heading(sheet, title, top):
@@ -278,7 +301,7 @@ def draw_realm_index(sheet, data):
         sheet.rect((SIDE_X,y-14,SIDE_X+5,y+14), realm["color"])
         sheet.text((SIDE_X+18,y),str(realm["id"]),16,"bold",PAPER,"mm")
         sheet.text((SIDE_X+44,y),realm["name"],22,"serif")
-        # 5 号悬钟教国由教士主持城务，侧栏明示其宗教政体。
+        # 在宗教国家条目中标明其政体。
         detail = "人类 · 宗教国" if realm["id"] == 5 else realm["people"]
         word_end = SIDE_X+54+font(22,"serif").getlength(realm["name"])/SCALE
         sheet.text((word_end,y),detail,12,"body",MUTED)
@@ -289,7 +312,7 @@ def draw_realm_index(sheet, data):
     side_heading(sheet,"境外聚落",y+10)
     outside = [s for s in data["sites"] if not s["realm"]]
     # 据点性质跟随地图数据；与名称并排排印，可分辨海港、村落及独立部落。
-    kind_titles = {"tribe":"部落","village":"村落","town":"小镇","port":"海港","camp":"营地"}
+    kind_titles = {"tribe":"部落","village":"村落","town":"小镇","port":"海港","camp":"营地","fort":"城堡"}
     for index, site in enumerate(outside):
         col, row = index % 2, index // 2
         x = SIDE_X + col*234
@@ -324,7 +347,8 @@ def draw_route_index(sheet, data):
                 chains.append([road["from"], road["to"]])
             else:
                 chain.append(road["to"])
-    sites = {site["id"]:site for site in data["sites"]}
+    # 干道索引必须能引用设有名称的汇路点，而无需在境外名册中虚增聚落。
+    sites = {site["id"]:site for site in [*data["sites"], *data.get("junctions", [])]}
     entries = [(name, chain) for name,chains in main.items() for chain in chains]
     spacing = min(67, 620/max(1,len(entries)))
     for i,(name,chain) in enumerate(entries):
@@ -357,7 +381,7 @@ def draw_page(data, road_map):
     for x,kind,caption in [(FRAME_X+7,"capital","王都 / 首府"),(FRAME_X+155,"town","属镇"),(FRAME_X+246,"outside","境外据点")]:
         site_mark(sheet,x,y,kind,"#e6ba76")
         sheet.text((x+17,y),caption,16,"bold")
-    sheet.text((FRAME_X+389,y),"有色边界内为国家辖境　 /　国界外的陆地为未统治荒野",16,"body",MUTED)
+    sheet.text((FRAME_X+389,y),"色面为国家辖境　 /　浅米色界线为两国共界　 /　界外陆地为未统治荒野",16,"body",MUTED)
     sheet.text((RIGHT,y),"图上方为北",16,"body",MUTED,"rm")
     name = "晴空纪-陆路交通.png" if road_map else "晴空纪-势力疆域与聚落.png"
     sheet.image.save(MAP_DIR/name, compress_level=7)

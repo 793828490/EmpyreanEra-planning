@@ -13,6 +13,6 @@ cmake-build-*/
 out/
 
 # 网站部署产物和打包临时目录
-/dist/
+/pakage/
 /.site-build-*/
 .temp

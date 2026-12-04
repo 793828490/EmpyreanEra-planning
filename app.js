@@ -47,7 +47,7 @@ class WorldSectionNavigation {
   links = Array.from(this.page.querySelectorAll(".world-index a"));
   /** @type {HTMLElement[]} 由链接锚点直接对应的章节元素。 */
   sections = this.links.map((link) => document.getElementById(link.hash.slice(1)));
-  /** @type {Array<{top: number, fits: boolean}>} 首屏与四章的对齐位置，以及各自能否在一屏完整读完。 */
+  /** @type {Array<{top: number, fits: boolean}>} 首屏与各章的对齐位置，以及各自能否在一屏完整读完。 */
   stops = [];
   /** @type {HTMLAnchorElement|null} 当前高亮的目录链接。 */
   activeLink = this.page.querySelector(".world-index [aria-current]");
@@ -150,7 +150,7 @@ class WorldSectionNavigation {
     const reach = Math.min(200, window.innerHeight * 0.22);
     const overshoot = Math.min(48, reach / 3);
     let nearest = null;
-    // 首屏与四章共用已缓存的阈值，结束滚动时无需重新读取布局。
+    // 首屏与各章共用已缓存的阈值，结束滚动时无需重新读取布局。
     for (const { top: boundary } of this.stops) {
       // 正数代表即将抵达该边界，负数代表已经越过。
       const distance = (boundary - position) * direction;
@@ -324,14 +324,17 @@ class EmpyreanAtlas {
         card.append(this.element("p", "聚落 · " + region.settlements.join("、"), "region-route"));
       }
       if (region.route) card.append(this.element("p", region.route, "region-route"));
-      const related = this.element("div", "", "region-links");
-      for (const name of region.species) {
-        const button = this.element("button", name, "region-species");
-        button.type = "button";
-        button.addEventListener("click", () => this.showSpecies(name));
-        related.append(button);
+      // 没有图鉴条目的地区不生成空的链接区域。
+      if (region.species.length) {
+        const related = this.element("div", "", "region-links");
+        for (const name of region.species) {
+          const button = this.element("button", name, "region-species");
+          button.type = "button";
+          button.addEventListener("click", () => this.showSpecies(name));
+          related.append(button);
+        }
+        card.append(related);
       }
-      card.append(related);
       return card;
     });
     document.querySelector("#regions-list").replaceChildren(...regions);
@@ -354,7 +357,7 @@ class EmpyreanAtlas {
     // 地图面板及显示当前图件的图片节点。
     const panel = document.querySelector("#geography .map-panel");
     const image = panel.querySelector("#map-image");
-    // 图题和两处可打开原图的入口随当前图件更新。
+    // 图题和两处可打开大图的入口随当前图件更新。
     const heading = panel.querySelector(".map-panel__caption h3");
     const links = panel.querySelectorAll(".map-frame, .map-panel__caption a");
     // 专题按钮容器、地域注记层和随切换朗读的说明。
@@ -383,7 +386,7 @@ class EmpyreanAtlas {
       heading.textContent = map.title;
       note.textContent = map.caption;
       for (const link of links) link.href = path;
-      links[0].setAttribute("aria-label", "打开" + artwork.title + "原图");
+      links[0].setAttribute("aria-label", "打开" + map.title + "大图");
       // 百分比锚点随底图缩放，标示资料涉及的地域或岛屿。
       markers.replaceChildren(...(map.markers ?? []).map((point) => {
         // 每条注记对应图上一处地域标签。
@@ -406,6 +409,37 @@ class EmpyreanAtlas {
       buttons.append(button);
     }
     activate(maps[0]);
+    this.bindMapViewer(links, image);
+  }
+
+  /**
+   * 将普通点击接到站内大图，关闭后保留专题、阅读位置和触发入口的焦点。
+   * @param {NodeListOf<HTMLAnchorElement>} links 地图卡片和「查看大图」链接。
+   * @param {HTMLImageElement} image 当前地图缩览，用于同步大图的替代文本。
+   */
+  bindMapViewer(links, image) {
+    // 原生模态对话框处理焦点限制，并支持 Escape 退出。
+    const viewer = document.getElementById("map-viewer");
+    // 空白展示区可用于关闭，图片本身留给读者查看。
+    const stage = viewer.querySelector(".map-viewer__stage");
+    // 大图直接使用当前专题的图片资源，不复制缩览上的注记。
+    const fullImage = stage.querySelector("img");
+    for (const link of links) {
+      link.setAttribute("aria-haspopup", "dialog");
+      link.addEventListener("click", (event) => {
+        // 保留链接的浏览器快捷操作，常规打开则留在当前页面。
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        fullImage.alt = image.alt;
+        if (fullImage.src !== link.href) fullImage.src = link.href;
+        link.focus({ preventScroll: true });
+        viewer.showModal();
+      });
+    }
+    viewer.addEventListener("click", (event) => {
+      // 展示区留白和对话框边距都可以关闭，点击图片不会误触退出。
+      if (event.target === stage || event.target === viewer) viewer.close();
+    });
   }
 
   /**
@@ -565,6 +599,115 @@ class EmpyreanAtlas {
   }
 }
 
+/** @typedef {{race:string,group:string,kind:string,number:number,thumb:string,image:string}} CharacterEntry 标准化角色素材的分类、组内编号及浏览图相对路径。 */
+
+// 角色素材的筛选、分页和大图预览独立于原种族图鉴。
+class CharacterReferenceGallery {
+  /** @type {CharacterEntry[]} 每张标准化素材对应一个索引条目。 */
+  entries;
+  /** @type {CharacterEntry[]} 满足当前种族与取景的条目，保持目录顺序。 */
+  matches = [];
+  /** @type {number} 一页最多创建十二张卡片，限制缩略图请求与 DOM 数量。 */
+  pageSize = 12;
+  /** @type {string} 缩略图和大图共用的站内资源目录。 */
+  base = "./assets/character-references/";
+  /** @type {HTMLSelectElement} 种族筛选器。 */
+  race = document.getElementById("character-race");
+  /** @type {HTMLSelectElement} 取景筛选器。 */
+  kind = document.getElementById("character-kind");
+  /** @type {HTMLSelectElement} 当前筛选结果的页码选择器，值从零开始。 */
+  pages = document.getElementById("character-page");
+  /** @type {HTMLElement} 当前页的卡片容器。 */
+  grid = document.getElementById("character-grid");
+  /** @type {HTMLTemplateElement} 用于克隆素材卡片的静态模板。 */
+  template = document.getElementById("character-card");
+  /** @type {HTMLDialogElement} 只在用户选中素材时加载浏览图的原生对话框。 */
+  dialog = document.getElementById("character-dialog");
+  /** @type {HTMLElement} 筛选结果数量及范围的读屏提示。 */
+  count = document.getElementById("character-count");
+  /** @type {HTMLButtonElement} 返回上一页。 */
+  prev = document.getElementById("character-prev");
+  /** @type {HTMLButtonElement} 进入下一页。 */
+  next = document.getElementById("character-next");
+
+  /** 初始化筛选项和分页交互。@param {CharacterEntry[]} entries 来自离线目录脚本的标准化素材。 */
+  constructor(entries) {
+    this.entries = entries;
+    // 使用目录提供的种族，取景顺序与素材标准一致。
+    for (const race of new Set(entries.map((item) => item.race))) this.race.add(new Option(race, race));
+    for (const kind of ["全身", "半身", "四分之三", "插画"]) this.kind.add(new Option(kind, kind));
+    this.race.addEventListener("change", () => this.filter());
+    this.kind.addEventListener("change", () => this.filter());
+    this.pages.addEventListener("change", () => this.showPage());
+    this.prev.addEventListener("click", () => this.turnPage(-1));
+    this.next.addEventListener("click", () => this.turnPage(1));
+    this.grid.addEventListener("click", (event) => {
+      // 卡片编号是当前筛选列表的索引，可直接定位点击的条目。
+      const card = event.target.closest(".character-card");
+      if (card) this.preview(this.matches[Number(card.dataset.index)], card);
+    });
+    this.filter();
+  }
+
+  /** 合并种族和取景条件，重新建立页码并显示第一页。 */
+  filter() {
+    this.matches = this.entries.filter((item) =>
+      (!this.race.value || item.race === this.race.value) && (!this.kind.value || item.kind === this.kind.value));
+    // 页码只在筛选条件改变时生成；单次翻页不重复过滤素材。
+    const totalPages = Math.ceil(this.matches.length / this.pageSize);
+    this.pages.replaceChildren();
+    for (let page = 0; page < totalPages; page++) this.pages.add(new Option((page + 1) + " / " + totalPages, page));
+    this.pages.disabled = totalPages < 2;
+    this.prev.parentElement.hidden = totalPages < 2;
+    this.showPage();
+  }
+
+  /** 渲染选定页的卡片、可读名称和浏览范围，只创建当前页所需节点。 */
+  showPage() {
+    // 下拉框的值直接换算为匹配列表中的首条索引。
+    const start = Number(this.pages.value) * this.pageSize;
+    const end = Math.min(start + this.pageSize, this.matches.length);
+    const cards = document.createDocumentFragment();
+    for (let index = start; index < end; index++) {
+      // 模板保留懒加载、键盘按钮与标题结构，无需重复绑定点击事件。
+      const item = this.matches[index];
+      const card = this.template.content.firstElementChild.cloneNode(true);
+      card.dataset.index = index;
+      card.querySelector("img").src = this.base + item.thumb;
+      card.querySelector(".character-group").textContent = item.group + " · " + String(item.number).padStart(3, "0");
+      card.querySelector(".character-meta").textContent = item.race + " / " + item.kind;
+      cards.append(card);
+    }
+    this.grid.replaceChildren(cards);
+    this.count.textContent = end ? `共 ${this.matches.length} 幅 · 显示 ${start + 1}–${end} 幅` : "该组合暂无素材。";
+    this.prev.disabled = start === 0;
+    this.next.disabled = end === this.matches.length;
+  }
+
+  /** 翻页后定位到新一页开头。@param {number} step 点击上一页为 -1，下一页为 1。 */
+  turnPage(step) {
+    this.pages.selectedIndex += step;
+    this.showPage();
+    this.pages.focus({ preventScroll: true });
+    document.getElementById("character-references").scrollIntoView({ behavior: "instant" });
+  }
+
+  /** 显示原尺寸浏览图。@param {CharacterEntry} item 当前素材。@param {HTMLElement} card 提供与列表一致的素材名称与分类。 */
+  preview(item, card) {
+    const name = card.querySelector(".character-group").textContent;
+    const category = card.querySelector(".character-meta").textContent;
+    // 大图在用户点开条目时才请求，独立链接可使用浏览器原生缩放。
+    const picture = document.getElementById("character-detail-image");
+    document.getElementById("character-detail-title").textContent = name;
+    this.dialog.querySelector(".character-meta").textContent = category;
+    picture.alt = category + "，" + name;
+    picture.src = this.base + item.image;
+    document.getElementById("character-detail-link").href = picture.src;
+    this.dialog.showModal();
+  }
+}
+
 new LibraryNavigation();
 new EmpyreanAtlas(window.empyreanAtlasData);
+new CharacterReferenceGallery(window.empyreanCharacterCatalog);
 new WorldSectionNavigation();
