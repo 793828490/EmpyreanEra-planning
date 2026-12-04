@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="48" viewBox="0 0 576 48" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 地图建筑贴纸每格 48 × 48，底部中央为据点锚点。各格预留空隙，方便密集地点辨认。 -->
+  <!-- 浅色剪影使建筑在海面、林地和疆域色块上都保有稳定轮廓。 -->
+  <defs>
+    <path id="base" d="M5 37 13 33h23l7 4v3l-8 4H13l-8-4Z"/>
+    <path id="base-top" d="m5 37 8-4h23l7 4-8 4H13Z"/>
+    <path id="arch" d="M0 7V3a2.5 2.5 0 0 1 5 0v4Z"/>
+  </defs>
+
+  <!-- 都城，旗楼、双塔和带城门的外墙。 -->
+  <g id="capital">
+    <path d="m4 37 4-3V22l-2-1 7-9 6 7V12l-2-1 7-9 7 9-2 1v8l6-8 7 9-3 2v11l5 3v3l-9 5H13l-9-5Z" fill="#1c2626" stroke="#fff2cb" stroke-width="2.1"/>
+    <use href="#base" fill="#4c6154"/>
+    <use href="#base-top" fill="#8d9b70"/>
+    <path d="M19 11h10v23H19zM9 21h10v15H9zM30 21h9v15H30z" fill="#c5ba91" stroke="#3b392c" stroke-width="1.15"/>
+    <path d="M25 11h4v23h-4zM16 21h3v15h-3zM36 21h3v15h-3z" fill="#817e68"/>
+    <path d="m7 21 6-9 6 9Zm10-10 7-9 7 9Zm13 10 5-9 7 9Z" fill="#98694b" stroke="#3d3a2e" stroke-width="1.1"/>
+    <path d="m10 19 3-5m7-5 4-5m9 15 2-5" stroke="#f6c47d" stroke-width="1.2"/>
+    <path d="M12 37V27h5v3h4v-3h6v3h4v-3h5v10Z" fill="#e3d6b1" stroke="#494537" stroke-width="1.1"/>
+    <path d="M13 34h22" stroke="#b8a684" stroke-width="1.1"/>
+    <use href="#arch" x="21.5" y="30" fill="#43463c"/>
+    <path d="M23 15v4m-10 6v3m22-3v3" stroke="#544b36" stroke-width="1.4"/>
+  </g>
+
+  <!-- 城镇，红瓦连屋与临街楼房。 -->
+  <g id="town" transform="translate(48)">
+    <path d="m4 37 4-3v-7l-2-1 10-9 4 1v-4l8-7 13 7v4l-2 1v6l4 3-2 1v5l3 3v3l-9 5H13l-9-5Z" fill="#252925" stroke="#fff2cb" stroke-width="2.1"/>
+    <use href="#base" fill="#5b5942"/>
+    <use href="#base-top" fill="#a69464"/>
+    <path d="M21 15h17v20H21Z" fill="#dac8a0" stroke="#513d34" stroke-width="1.2"/>
+    <path d="M32 15h6v20h-6Z" fill="#a48268"/>
+    <path d="m19 15 9-8 13 7-1 4-12-3-9 3Z" fill="#aa5139" stroke="#57362d" stroke-width="1"/>
+    <path d="m21 14 7-5 9 5m-13 0 4-3 4 2" fill="none" stroke="#ec9f69" stroke-width=".95"/>
+    <path d="M8 26h14v11H8zM25 28h15v9H25z" fill="#ead5a8" stroke="#563e33" stroke-width="1.1"/>
+    <path d="M17 27h5v10h-5zm18 2h5v8h-5Z" fill="#b09a75"/>
+    <path d="m6 26 10-9 9 9-7 2-3-4-6 4Zm16 2 9-7 12 7-4 2-8-3-6 3Z" fill="#bd6549" stroke="#57362d" stroke-width="1.1"/>
+    <path d="m11 25 5-5 4 4m6 3 5-4 7 4" fill="none" stroke="#f2a272" stroke-width="1.05"/>
+    <path d="M25 18v3m9-3v3m-23 9v3m4-2v6m14-5v5m6-6v2" stroke="#604735" stroke-width="1.35"/>
+  </g>
+
+  <!-- 村落，两间低矮茅舍和一棵门前树。 -->
+  <g id="village" transform="translate(96)">
+    <path d="m4 37 3-3v-6l-2-1 11-10 11 9 6-1v-3c-3-3-2-7 0-9 1-6 10-4 9 2 3 1 4 6 1 9l-3 2v7l4 4v3l-9 5H13l-9-5Z" fill="#243129" stroke="#fff2cb" stroke-width="2.1"/>
+    <use href="#base" fill="#4d6449"/>
+    <use href="#base-top" fill="#8e9a5c"/>
+    <path d="M36 20h3v15h-3z" fill="#917457"/>
+    <path d="M36 24c-5-1-6-7-2-9 0-5 7-5 7 1 5 2 4 8-1 9Z" fill="#678952" stroke="#344936" stroke-width="1.1"/>
+    <path d="M35 20c0-4 2-5 4-5" fill="none" stroke="#a8b67a" stroke-width="1.35"/>
+    <path d="M7 27h16v10H7zM24 31h14v7H24z" fill="#e1c690" stroke="#5b4730" stroke-width="1.15"/>
+    <path d="M18 27h5v10h-5zm15 4h5v7h-5Z" fill="#a28a62"/>
+    <path d="m5 27 11-10 11 10-4 3-7-5-8 5Zm16 4 9-7 10 7-3 2-7-3-6 3Z" fill="#b59556" stroke="#534932" stroke-width="1.1"/>
+    <path d="m8 26 8-7 8 7m-13-1 5-4 4 4m4 6 6-5 6 5" fill="none" stroke="#f2d187" stroke-width="1.05"/>
+    <path d="M11 31v2m5-2v6m13-3v4" stroke="#624933" stroke-width="1.55"/>
+  </g>
+
+  <!-- 堡垒，整块灰岩砌成的高墙和箭窗。 -->
+  <g id="fort" transform="translate(144)">
+    <path d="m4 37 3-4V20l3-3V9h5v3h4V9h5v3h4V9h7v9l6 3v12l3 4v3l-9 5H13l-9-5Z" fill="#2c353c" stroke="#f3eed4" stroke-width="2.1"/>
+    <use href="#base" fill="#596465"/>
+    <use href="#base-top" fill="#84918b"/>
+    <path d="M10 35V9h5v4h4V9h5v4h4V9h7v26Z" fill="#a4b0ad" stroke="#444a4e" stroke-width="1.2"/>
+    <path d="M28 17h7v18h-7Z" fill="#6b777b"/>
+    <path d="M7 36V22h5v4h5v-4h5v4h5v-4h5v4h5v-4h4v14Z" fill="#c0c7b9" stroke="#444a4e" stroke-width="1.15"/>
+    <path d="M33 28h8v8h-8Z" fill="#828c8a"/>
+    <path d="M12 17h20m-19 4h12m-16 9h29m-24 0v4m9-2h16m-6-2v4" fill="none" stroke="#89918b" stroke-width="1"/>
+    <path d="M19 36v-5a4 4 0 0 1 8 0v5Z" fill="#44494b" stroke="#697471" stroke-width="1.05"/>
+    <path d="M16 17v3m7-3v3" stroke="#485055" stroke-width="1.5"/>
+  </g>
+
+  <!-- 港口，灯塔、栈桥和停泊的小船。 -->
+  <g id="port" transform="translate(192)">
+    <path d="m4 35 6-4 2-12-2-3 6-7 8 6-2 4 2 11h5l2-4V14l10 13-2 3h5v7l-7 7H14l-10-5Z" fill="#25393d" stroke="#e9f5df" stroke-width="2.1"/>
+    <path d="m4 35 7-4h25l8 5-7 8H14l-10-5Z" fill="#496f74"/>
+    <path d="m7 36 7-3 21 2 6 3-5 4H15Z" fill="#699ba0"/>
+    <path d="m11 34 2-16h8l2 16Z" fill="#e8d8ac" stroke="#5d5849" stroke-width="1.1"/>
+    <path d="m12 28 1-4h8l1 4Z" fill="#ba735c"/>
+    <path d="M13 18v-4h8v4Z" fill="#f7d291" stroke="#714d3e" stroke-width="1.15"/>
+    <path d="m10 15 7-6 7 6Z" fill="#a44e3d" stroke="#503b33" stroke-width="1.05"/>
+    <path d="M16 29h3v5h-3Z" fill="#67554a"/>
+    <path d="m10 35 10-2 9 3-2 3Z" fill="#b58a58" stroke="#674b36" stroke-width="1"/>
+    <path d="M17 36v3m6-3v4" stroke="#59483a" stroke-width="1.2"/>
+    <path d="M32 29V14l8 13Z" fill="#e8dbac" stroke="#4c5651" stroke-width="1.1"/>
+    <path d="m26 31 17-2-4 7h-8Z" fill="#a36146" stroke="#594538" stroke-width="1.1"/>
+    <path d="m28 38 4 1h7" fill="none" stroke="#bfe0c9" stroke-width="1.1"/>
+  </g>
+
+  <!-- 营地，坡地上的主帐和侧帐。 -->
+  <g id="camp" transform="translate(240)">
+    <path d="m4 37 4-3 10-19 8 4 5-7 10 18 3 7v3l-9 5H13l-9-5Z" fill="#34382b" stroke="#fff2cb" stroke-width="2.1"/>
+    <use href="#base" fill="#716751"/>
+    <use href="#base-top" fill="#a59665"/>
+    <path d="m20 31 11-19 11 22H24Z" fill="#bca473" stroke="#5c4b35" stroke-width="1.1"/>
+    <path d="m30 16 7 17h5L31 12Z" fill="#8e7751"/>
+    <path d="M8 34 18 15l9 5 7 15-12 4Z" fill="#e0ba79" stroke="#67513a" stroke-width="1.15"/>
+    <path d="m18 15 4 24 12-4-7-15Z" fill="#aa714d"/>
+    <path d="m13 35 5-13 2 15Z" fill="#524336"/>
+    <path d="m18 15 4 24m-4-22 9 5m2 3 3 7" fill="none" stroke="#f0d3a0" stroke-width="1.05"/>
+    <path d="m7 37 6-2m17 3 6-3m0-3 5 4" stroke="#6c5841" stroke-width=".95"/>
+  </g>
+
+  <!-- 部族据点，木栅和高脚长屋。 -->
+  <g id="tribe" transform="translate(288)">
+    <path d="m4 37 3-4v-7l3-4 3 4 6-4V16l-2-1 10-8 12 7-2 3v8l4-1 2 3v7l1 3v3l-9 5H13l-9-5Z" fill="#2d3429" stroke="#fff2cb" stroke-width="2.1"/>
+    <use href="#base" fill="#58604d"/>
+    <use href="#base-top" fill="#84946b"/>
+    <path d="M20 17h16v15H20Z" fill="#bd9368" stroke="#4c4132" stroke-width="1.15"/>
+    <path d="M29 17h7v15h-7Z" fill="#8f6d50"/>
+    <path d="m17 16 10-9 12 7-3 5-10-5-6 5Z" fill="#777c50" stroke="#454735" stroke-width="1.1"/>
+    <path d="m21 15 6-6 9 5m-12 0 3-3 5 3" fill="none" stroke="#bcc38a" stroke-width="1.05"/>
+    <path d="m7 36 1-9 3-4 2 5 3-3 3 3 4-2 3 4 5-2 3 2 4-4 3 1 1 8-10 3-14-1Z" fill="#a9855e" stroke="#4c4032" stroke-width="1.1"/>
+    <path d="M11 28v7m5-6v6m5-5v6m6-5v6m6-5v4m5-6v4m-14-13v3m6-5v4" stroke="#67523c" stroke-width="1.15"/>
+    <path d="m8 32 17 2 16-1" fill="none" stroke="#caae75" stroke-width="1"/>
+  </g>
+
+  <!-- 林中王城，围绕古树的精灵塔台。 -->
+  <g id="forest-city" transform="translate(336)">
+    <path d="m4 37 4-3v-9l-2-1 8-14 4 7 1-5 4-3 3-6 6 3 5 6 4 3-1 5 3 5-3 3v6l4 3v3l-9 5H13l-9-5Z" fill="#223a34" stroke="#f1f3cf" stroke-width="2.1"/>
+    <use href="#base" fill="#4c6a53"/>
+    <use href="#base-top" fill="#8d9e74"/>
+    <path d="m21 36 4-23 5 1 3 22Z" fill="#8a7160" stroke="#514d3d" stroke-width="1.1"/>
+    <path d="m18 15 3-5 4-2 1-5 6 2 4 7 5 3-2 6-8 1-5-4-6 2Z" fill="#638f6b" stroke="#3b5541" stroke-width="1.15"/>
+    <path d="m22 14 3-3 2-4 4 1 3 5m-4 2 5 2" fill="none" stroke="#b5c996" stroke-width="1.25"/>
+    <path d="M9 23h9v13H9zM31 26h9v10h-9Z" fill="#ddd6ab" stroke="#4b594c" stroke-width="1.1"/>
+    <path d="m6 24 8-14 7 14Zm22 3 7-12 8 12Z" fill="#60968d" stroke="#374f49" stroke-width="1.1"/>
+    <path d="m9 22 5-9m17 12 4-7" stroke="#c8e1b4" stroke-width="1.15"/>
+    <path d="M12 36v-7c5 0 7-3 12-3s8 3 12 3v7Z" fill="#c5bca1" stroke="#455344" stroke-width="1.1"/>
+    <path d="M20 36v-3a4 4 0 0 1 8 0v3Z" fill="#4f6555"/>
+  </g>
+
+  <!-- 议都港城，港湾上的议事厅、旗塔与船帆。 -->
+  <g id="harbor-city" transform="translate(384)">
+    <path d="m4 37 3-3V22h5v-8l-2-2 8-8 8 8-2 2v7l5 2v-5l3-3 8 10v2h4v9l-7 8H13l-9-5Z" fill="#26393a" stroke="#eef3d5" stroke-width="2.1"/>
+    <path d="m4 37 9-5 23 1 8 4-7 7H13l-9-5Z" fill="#527b82"/>
+    <path d="M8 35h31l-4 4H13Z" fill="#aac1ae"/>
+    <path d="M12 13h12v22H12Z" fill="#c2c4ad" stroke="#464f46" stroke-width="1.15"/>
+    <path d="m10 12 8-8 8 8-7 3Z" fill="#728d8c" stroke="#415752" stroke-width="1.1"/>
+    <path d="m14 11 4-5 4 5" fill="none" stroke="#c6d5bd" stroke-width="1.15"/>
+    <path d="m7 22 11-5 12 6v12H7Z" fill="#e2ce9e" stroke="#565548" stroke-width="1.1"/>
+    <path d="m7 22 11-5 13 6-3 3-10-3-9 3Z" fill="#799896" stroke="#415752" stroke-width="1.1"/>
+    <path d="M10 29v5m4-6v6m7-6v6m5-5v5m-9-18v2" stroke="#6a6250" stroke-width="1.25"/>
+    <path d="M32 29V15l8 11Z" fill="#f3e0a4" stroke="#4f6158" stroke-width="1.1"/>
+    <path d="m26 32 17-4-4 8-8 1Z" fill="#996348" stroke="#4f4f42" stroke-width="1.1"/>
+    <path d="m29 39 5 1 6-2" fill="none" stroke="#d3e7cb" stroke-width="1.1"/>
+  </g>
+
+  <!-- 烬角窟，火口旁的黑岩洞群以尖岩和余烬照亮的洞口为特征。 -->
+  <g id="demon-caverns" transform="translate(432)">
+    <path d="m4 37 4-5 3-12L9 8l10 9 5-6 3 8 4-4 1-10 7 10-2 10 4 6 3 6v3l-9 5H13l-9-5Z" fill="#32262f" stroke="#ffd9b5" stroke-width="2.1"/>
+    <path d="m8 31 3-11L9 8l10 9-2 9-5 8Zm19-12 4-4 1-10 7 10-2 10 4 6-9-2Z" fill="#64505b"/>
+    <path d="m11 10 3 13-3 8m22-24 3 9-2 7" fill="none" stroke="#aa726f" stroke-width="1.3"/>
+    <path d="m12 38 4-9 6-6 8 1 5 6 3 8Z" fill="#b05745" stroke="#3f2a31" stroke-width="1.2"/>
+    <path d="m17 39 2-7 5-5 5 1 5 6 1 5Z" fill="#241b27" stroke="#f99153" stroke-width="1.6"/>
+    <path d="m8 37 3-5 2 4m22 3 3-7 4 5" fill="#1d1925" stroke="#83616a" stroke-width="1.2"/>
+    <path d="m4 39 9 2 7-3 9 2 8-2 7 1-9 6H13Z" fill="#623b3b"/>
+    <path d="m9 40 6 2 6-4 6 4 11-3m-15-2 2-5 3 3" fill="none" stroke="#ffa358" stroke-width="1.5"/>
+  </g>
+
+  <!-- 亚特兰蒂斯，传说之岛的水族旧都用残拱、断柱和潮纹表现。 -->
+  <g id="tidal-ruins" transform="translate(480)">
+    <path d="m4 37 4-5V22l-2-3 3-4 6 2 2 3-3 4v7h3v-8c0-6 4-11 11-13l2 3 4-2 4 7v3l2-3 2 2-2 4v9l4 4v3l-9 5H13l-9-5Z" fill="#204e5c" stroke="#d9f4ee" stroke-width="2.1"/>
+    <path d="M17 34V23c0-6 4-11 11-13l2 3 4-2 4 7v16Z" fill="#b9d8cd" stroke="#376a72" stroke-width="1.1"/>
+    <path d="M22 34v-7c0-4 2-7 5.5-7s5.5 3 5.5 7v7Z" fill="#244f61" stroke="#668f8e" stroke-width="1.25"/>
+    <path d="m8 34 1-12-2-3 2-4 6 2 2 3-3 3v11Zm28 0V23l4-5 2 2-2 4v10Z" fill="#85b5b6" stroke="#386871" stroke-width="1.15"/>
+    <path d="m10 23 2 1-1 8m27-8v8m-10-18-3 3" fill="none" stroke="#dcf2d9" stroke-width="1.35"/>
+    <path d="m6 34 9-1 8 2 11-2 8 2-4 4H11Z" fill="#6a9298"/>
+    <path d="M5 38q5-4 10 0t10 0 10 0 8-1l-8 8H13Z" fill="#348b9d"/>
+    <path d="M6 38q5-4 10 0t10 0 10 0q3-2 6-1M15 42q4-2 8 0t8 0" fill="none" stroke="#b8f1e5" stroke-width="1.5"/>
+  </g>
+
+  <!-- 织风巢，浮岚岛的背风岩台托着架巢，巢间可见索道与风纹。 -->
+  <g id="wind-nests" transform="translate(528)">
+    <path d="m4 33 6-5-1-6 6-5 5 1 3-3-1-3 7-5 8 5-2 4 1 5 4 1 3 6-3 2 4 3-3 5-8 2-8 5-7-3-5-3-6-1Z" fill="#443b5e" stroke="#ede3fa" stroke-width="2.1"/>
+    <path d="m5 33 10-5 10 1 9-3 9 7-5 5-6 1-7 6-7-3-5-3-6-1Z" fill="#5c5178"/>
+    <path d="m9 34 9-3 7 2 9-3 7 3-4 4-7 1-6 4-7-5Z" fill="#8a79a6"/>
+    <path d="m21 15 8-8 8 5-2 4-6 2Zm-12 7 6-5 7 2-2 4-6 2Z" fill="#b5a2d3" stroke="#53446c" stroke-width="1.05"/>
+    <path d="m24 16 2 6 7 1 3-8Zm-14 7 2 5 6 1 3-6Z" fill="#bf9e76" stroke="#574564" stroke-width="1.1"/>
+    <path d="m26 17 5 2 4-2m-23 7 4 2 3-1" fill="none" stroke="#f6dbb4" stroke-width="1.25"/>
+    <path d="m13 28 1 5m4-5 2 4m8-10-1 8m6-8 1 7" stroke="#3a3354" stroke-width="1.4"/>
+    <path d="M18 23q3 3 9 0m9 3q3 1 6-1M8 36q5-3 10 0m11 3q4-3 9-2" fill="none" stroke="#e3d7f5" stroke-width="1.3"/>
+  </g>
+</svg>

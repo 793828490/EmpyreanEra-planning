@@ -1,6 +1,7 @@
 import { cpSync, mkdtempSync, realpathSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeCharacterCatalog } from "./character-catalog.mjs";
 
 // 网页源码所在的仓库根目录。
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
@@ -15,6 +16,8 @@ try {
   for (const entry of siteEntries) {
     cpSync(join(root, entry), join(staging, entry), { recursive: true });
   }
+  // 从即将部署的图片生成图鉴索引，发布前自动收录增删的素材。
+  writeCharacterCatalog(staging);
   rmSync(output, { recursive: true, force: true });
   renameSync(staging, output);
 } finally {
