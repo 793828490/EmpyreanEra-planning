@@ -38,7 +38,7 @@ description: 为《晴空纪》图鉴生成或修改同画风的单角色透明�
 以下命令从项目根目录运行，路径中的 `<技能目录>` 替换为当前 SKILL.md 所在文件夹。检索只读项目资料，验收只读输入图片。其他工作目录可用脚本的 `--project` 指定项目根目录，参数位置见 `--help`。
 
 ```text
-python "<技能目录>/scripts/portrait_reference.py" find --race 龙人 --group 龙人01 --kind 全身 --query 宽袖
+python "<技能目录>/scripts/portrait_reference.py" find --race 龙族 --group 龙族01 --kind 全身 --query 宽袖
 python "<技能目录>/scripts/portrait_reference.py" check "待验收立绘.png" --kind 全身
 ```
 

@@ -138,7 +138,7 @@ def main():
     for command in (find, check):
         command.add_argument("--project", type=Path, default=argparse.SUPPRESS, help="项目根目录")
     find.add_argument("--race", help="种族的完整归档名")
-    find.add_argument("--group", help="原分组完整名，例如 龙人01")
+    find.add_argument("--group", help="原分组完整名，例如 龙族01")
     find.add_argument("--kind", choices=CANVASES)
     find.add_argument("--query", default="", help="查文件名、原画笔记或修复说明；多个词用空格分隔，须全部命中")
     find.add_argument("--limit", type=int, default=10, help="最多显示的记录数，默认 10")

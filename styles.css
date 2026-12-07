@@ -225,26 +225,28 @@ h2 {
   padding-inline-end: clamp(1.1rem, 3.8vw, 4rem);
   align-items: start;
 }
-/* 三个切角标签浮在页边，两端只由半隐的地形延续。 */
+/* 三个圆角标签悬在页边，上下以一对长斜边地形图收尾。 */
 .world-index {
-  /* 实际标签采用较短的切角，两端的地形片沿更长的斜边淡出。 */
-  --tab-cut: clamp(.62rem, 1.18vw, 1.1rem);
-  --edge-cut: clamp(1.2rem, 3.65vw, 3.8rem);
-  --tab-shape: polygon(0 0, 100% 0, 100% calc(100% - var(--tab-cut)),
-    calc(100% - var(--tab-cut)) 100%, 0 100%);
-  /* 行高和字号在选中或预览时切换，装饰行保持原高度。 */
-  --edge-height: clamp(1.6rem, 4.55svh, 3.25rem);
+  /* 标签的圆角、行高和字号用于普通、选中与预览状态。 */
+  --tab-radius: clamp(.65rem, 1vw, 1rem);
   --tab-height: clamp(4.25rem, min(5.8vw, 8.3svh), 5.25rem);
   --open-height: clamp(5.2rem, min(7.25vw, 10.6svh), 6.5rem);
   --tab-text: clamp(1.35rem, 2.05vw, 1.78rem);
   --open-text: clamp(1.62rem, 2.48vw, 2.14rem);
+  /* 两端过渡图与最窄标签对齐，悬停时两端的宽度也保持稳定。 */
+  --narrow-tab-width: 82%;
+  /* 上下等分标签之外的可用高度，短视口优先容纳三个入口。 */
+  --index-gap: clamp(.36rem, min(1.65svh, var(--tab-height) * .19), .95rem);
+  --edge-scale: .62;
+  --edge-room: calc((100svh - var(--reading-offset) - var(--tab-height) * 2 - var(--open-height) - var(--index-gap) * 4 - .75rem) / 2);
+  --edge-height: max(0px, min(calc(var(--tab-height) * 1.58), calc(var(--world-rail-width) * var(--edge-scale)), var(--edge-room)));
+  /* 每个章节在当前展示状态下占用的行高。 */
   --idle-height: var(--tab-height);
   --current-height: var(--open-height);
   --map-row: var(--idle-height);
   --settings-row: var(--idle-height);
   --bestiary-row: var(--idle-height);
   /* 定位标记与可变行高共用坐标，动画中同步经过每行中央。 */
-  --index-gap: .22rem;
   --marker-x: clamp(.88rem, 1.82vw, 1.65rem);
   --first-row-top: calc(var(--edge-height) + var(--index-gap));
   --map-center: calc(var(--first-row-top) + var(--map-row) / 2);
@@ -258,7 +260,7 @@ h2 {
   display: grid;
   grid-template-rows: var(--edge-height) var(--map-row) var(--settings-row) var(--bestiary-row) var(--edge-height);
   gap: var(--index-gap);
-  margin-block-start: -.95rem;
+  margin-block-start: calc(-1 * min(var(--edge-height) * .32, 3rem));
   padding-inline-end: .38rem;
   /* 固定整列高度，并让浏览器以正文为滚动锚点。 */
   block-size: calc(var(--edge-height) * 2 + var(--tab-height) * 2 + var(--open-height) + var(--index-gap) * 4);
@@ -292,28 +294,34 @@ h2 {
   transition: transform var(--tab-motion);
   pointer-events: none;
 }
-/* 上下地形片在竖向和斜边方向同时淡出，延伸书签的轮廓。 */
+/* 地形先裁出轮廓，再柔化边沿并向外渐隐。 */
 .world-index__edge {
-  width: 100%;
-  background-image: linear-gradient(90deg, #14242fd6 5%, #14242f8f 40%, #14242f12), url("./assets/map/晴空纪-地形.png");
-  background-size: cover, auto 1660%;
-  background-repeat: no-repeat;
-  filter: saturate(.64) blur(.65px);
-  opacity: .78;
-  mask-composite: intersect;
+  position: relative;
+  width: var(--narrow-tab-width);
+  filter: saturate(.76) blur(.9px);
+  opacity: .88;
   pointer-events: none;
 }
+.world-index__edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--edge-shape);
+  background-image: linear-gradient(90deg, #14242fa3, #14242f33 65%, #14242f66), url("./assets/map/晴空纪-地形.png");
+  background-position: center, var(--edge-scene);
+  background-size: cover, max(100%, calc(var(--edge-height) * 6.5)) auto;
+  background-repeat: no-repeat;
+}
+/* 上下的斜边互为镜像，淡出集中在远离标签的一端。 */
 .world-index__edge--top {
-  clip-path: polygon(0 0, calc(100% - var(--edge-cut)) 0, 100% 100%, 0 100%);
-  background-position: center, 37% 11%;
-  mask-image: linear-gradient(180deg, transparent 4%, #000b 64%, #000),
-    linear-gradient(90deg, #000 70%, transparent 100%);
+  --edge-shape: polygon(0 0, 70% 0, 100% 68%, 100% 100%, 0 100%);
+  --edge-scene: 43% 5%;
+  mask-image: linear-gradient(180deg, #0000, #000b 13%, #000 38%);
 }
 .world-index__edge--bottom {
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--edge-cut)) 100%, 0 100%);
-  background-position: center, 74% 74%;
-  mask-image: linear-gradient(0deg, transparent 4%, #000b 64%, #000),
-    linear-gradient(90deg, #000 70%, transparent 100%);
+  --edge-shape: polygon(0 0, 100% 0, 100% 32%, 70% 100%, 0 100%);
+  --edge-scene: 73% 77%;
+  mask-image: linear-gradient(0deg, #0000, #000b 13%, #000 38%);
 }
 /* 地形从文字的暗部过渡到右侧取景，常态下压低色彩与边线亮度。 */
 .world-index a {
@@ -323,9 +331,10 @@ h2 {
   isolation: isolate;
   display: flex;
   align-items: center;
-  width: 82%;
-  padding: .58rem var(--tab-cut) .58rem clamp(1.7rem, 3.45vw, 3.25rem);
-  clip-path: var(--tab-shape);
+  width: var(--narrow-tab-width);
+  padding: .58rem .85rem .58rem clamp(1.7rem, 3.45vw, 3.25rem);
+  border-radius: var(--tab-radius);
+  overflow: hidden;
   background-color: #45616b;
   color: #dae6e5;
   text-decoration: none;
@@ -343,8 +352,8 @@ h2 {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 1px 1px 1px 0;
-  clip-path: var(--tab-shape);
+  inset: 1px;
+  border-radius: calc(var(--tab-radius) - 1px);
   background-image: var(--shade), url("./assets/map/晴空纪-地形.png");
   background-position: center, var(--scene);
   background-size: cover, auto 1060%;
@@ -362,9 +371,9 @@ h2 {
   transform: translate(-50%, -50%) rotate(45deg);
   color: #83a4ab;
 }
-/* 相邻行略收窄，远端再缩一阶，当前标签用更长的轮廓和金边标记。 */
+/* 三个宽度逐级展开。中间项展开时，下方标签对齐两端过渡图。 */
 .world-index a:has(+ a[aria-current="location"]),
-.world-index a[aria-current="location"] + a { width: 91%; }
+.world-index a:where(:first-of-type)[aria-current="location"] + a { width: 91%; }
 .world-index a[aria-current="location"] {
   --shade: linear-gradient(90deg, #392c20f7 6%, #343229eb 37%, #242c286b 71%, #172a3038);
   width: 100%;
@@ -394,8 +403,8 @@ h2 {
     --bestiary-row: var(--hover-height);
     --marker-y: var(--bestiary-center);
   }
-  .world-index:has(a:hover) a { width: 82%; font-size: var(--tab-text); }
-  .world-index:has(a:hover) a:where(:has(+ a:hover), a:hover + a) { width: 91%; }
+  .world-index:has(a:hover) a { width: var(--narrow-tab-width); font-size: var(--tab-text); }
+  .world-index:has(a:hover) a:where(:has(+ a:hover), a:first-of-type:hover + a) { width: 91%; }
   .world-index:has(a:hover) a:hover { width: 100%; font-size: var(--open-text); }
   .world-index a:hover:not([aria-current="location"]) {
     --shade: linear-gradient(90deg, #28332ff7 10%, #203336df 38%, #132b3029 90%);
@@ -404,8 +413,8 @@ h2 {
   }
   .world-index a:hover::before { filter: saturate(.9); }
 }
-/* 焦点画在切角内部，避免键盘焦点环被裁掉。 */
-.world-index a:focus-visible { background-color: #b5efe5; text-decoration: underline; text-underline-offset: .26em; }
+/* 键盘焦点沿圆角显示在标签内部。 */
+.world-index a:focus-visible { outline-offset: -3px; background-color: #b5efe5; text-decoration: underline; text-underline-offset: .26em; }
 .world-index a:focus-visible::before { inset: 2px 2px 2px .23rem; }
 /* 宽屏上正文从侧栏内侧展开，仍以页头的内容宽度为上限。 */
 .world-content { width: min(100%, var(--shell-width)); min-width: 0; justify-self: start; }
@@ -1320,14 +1329,13 @@ h2 {
   :root { --reading-offset: 4.85rem; }
   .world-reader { --world-rail-width: clamp(4.4rem, 13vw, 6rem); gap: .65rem; padding-inline-end: .75rem; }
   .world-index {
-    --tab-cut: .45rem;
-    --edge-cut: 1.25rem;
-    --edge-height: 1.35rem;
+    --tab-radius: .55rem;
+    --edge-scale: .94;
     --tab-height: 3.25rem;
     --open-height: 4.1rem;
     --tab-text: 1.13rem;
     --open-text: 1.3rem;
-    --index-gap: .18rem;
+    --index-gap: .38rem;
     --marker-x: 0px;
     margin-block-start: -.45rem;
     padding-inline-end: .32rem;
@@ -1378,9 +1386,9 @@ h2 {
   .atlas-dialog__head { top: -.85rem; }
 }
 
-/* 矮屏同时收紧标签和装饰，三个入口都能在页头下触达。 */
+/* 矮屏降低标签行高，上下过渡图随剩余空间缩短。 */
 @media (max-height: 480px) {
-  .world-index { --edge-height: .88rem; --tab-height: 3.1rem; --open-height: 3.85rem; }
+  .world-index { --tab-height: 3.1rem; --open-height: 3.85rem; }
   .world-index a { padding-block: .2rem; }
 }
 
