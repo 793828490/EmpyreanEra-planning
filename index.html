@@ -42,9 +42,12 @@
       <div class="world-reader">
         <!-- 三个正文入口与左侧书签同序。 -->
         <nav class="world-index" aria-label="世界分栏">
+          <!-- 上下两片地形装饰延续切角轮廓，点击区只包含三个章节入口。 -->
+          <span class="world-index__edge world-index__edge--top" aria-hidden="true"></span>
           <a href="#geography" aria-current="location">地图</a>
           <a href="#world-background">设定</a>
           <a href="#bestiary">图鉴</a>
+          <span class="world-index__edge world-index__edge--bottom" aria-hidden="true"></span>
         </nav>
         <div class="world-content">
           <section id="geography" class="reading-section" aria-labelledby="geography-title" tabindex="-1">
@@ -117,6 +120,8 @@
                 <input id="species-search" type="search" placeholder="搜索名称、种族或栖地" autocomplete="off">
               </div>
             </div>
+            <!-- 立绘规范内含原画审阅索引，供查阅图鉴时按图选取制作参考。 -->
+            <a class="text-link" href="./assets/character-guide/角色立绘美术与制作规范.pdf">角色立绘制作规范（PDF）</a>
             <div class="atlas-controls">
               <div id="group-filters" class="group-filters" role="group" aria-label="图鉴类型">
                 <button class="filter-button" type="button" value="" aria-pressed="true">全部</button>

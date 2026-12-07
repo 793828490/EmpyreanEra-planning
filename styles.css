@@ -214,45 +214,128 @@ h2 {
 .library-page p { color: var(--muted); }
 .library-empty { margin-top: 2rem; padding: 1.25rem 0; border-block: 1px solid var(--line); }
 
-/* 阅读区横跨视口，让目录从左边缘嵌入；正文在剩余空间内独立限宽。 */
+/* 为悬在左缘的标签预留空间，正文沿独立的阅读列排版。 */
 .world-reader {
+  /* 侧栏列始终同宽，标签伸缩时正文的位置不受影响。 */
+  --world-rail-width: clamp(9.25rem, 17.5vw, 17rem);
   display: grid;
-  grid-template-columns: clamp(7rem, 14vw, 12rem) minmax(0, 1fr);
-  gap: clamp(1.1rem, 3.4vw, 3.8rem);
-  padding-block: clamp(2.2rem, 4vw, 4rem);
+  grid-template-columns: var(--world-rail-width) minmax(0, 1fr);
+  gap: clamp(1rem, 2.25vw, 2.75rem);
+  padding-block: clamp(1.5rem, 2vw, 2.4rem) clamp(2.2rem, 4vw, 4rem);
   padding-inline-end: clamp(1.1rem, 3.8vw, 4rem);
   align-items: start;
 }
+/* 三个切角标签浮在页边，两端只由半隐的地形延续。 */
 .world-index {
+  /* 实际标签采用较短的切角，两端的地形片沿更长的斜边淡出。 */
+  --tab-cut: clamp(.62rem, 1.18vw, 1.1rem);
+  --edge-cut: clamp(1.2rem, 3.65vw, 3.8rem);
+  --tab-shape: polygon(0 0, 100% 0, 100% calc(100% - var(--tab-cut)),
+    calc(100% - var(--tab-cut)) 100%, 0 100%);
+  /* 行高和字号在选中或预览时切换，装饰行保持原高度。 */
+  --edge-height: clamp(1.6rem, 4.55svh, 3.25rem);
+  --tab-height: clamp(4.25rem, min(5.8vw, 8.3svh), 5.25rem);
+  --open-height: clamp(5.2rem, min(7.25vw, 10.6svh), 6.5rem);
+  --tab-text: clamp(1.35rem, 2.05vw, 1.78rem);
+  --open-text: clamp(1.62rem, 2.48vw, 2.14rem);
+  --idle-height: var(--tab-height);
+  --current-height: var(--open-height);
+  --map-row: var(--idle-height);
+  --settings-row: var(--idle-height);
+  --bestiary-row: var(--idle-height);
+  /* 定位标记与可变行高共用坐标，动画中同步经过每行中央。 */
+  --index-gap: .22rem;
+  --marker-x: clamp(.88rem, 1.82vw, 1.65rem);
+  --first-row-top: calc(var(--edge-height) + var(--index-gap));
+  --map-center: calc(var(--first-row-top) + var(--map-row) / 2);
+  --settings-center: calc(var(--first-row-top) + var(--map-row) + var(--index-gap) + var(--settings-row) / 2);
+  --bestiary-center: calc(var(--first-row-top) + var(--map-row) + var(--settings-row) + var(--index-gap) * 2 + var(--bestiary-row) / 2);
+  --marker-y: var(--map-center);
+  --tab-motion: .26s cubic-bezier(.22, .66, .25, 1);
   position: sticky;
   top: var(--reading-offset);
+  isolation: isolate;
   display: grid;
-  gap: .55rem;
+  grid-template-rows: var(--edge-height) var(--map-row) var(--settings-row) var(--bestiary-row) var(--edge-height);
+  gap: var(--index-gap);
+  margin-block-start: -.95rem;
+  padding-inline-end: .38rem;
+  /* 固定整列高度，并让浏览器以正文为滚动锚点。 */
+  block-size: calc(var(--edge-height) * 2 + var(--tab-height) * 2 + var(--open-height) + var(--index-gap) * 4);
+  overflow-anchor: none;
+  transition: grid-template-rows var(--tab-motion);
 }
-/* 当前书签同时加长、增高并提亮，轮廓变化也能指示阅读位置。 */
+/* 当前章节决定默认展开行和定位标记，章节切换沿用原有滚动状态。 */
+.world-index:has(a[href="#geography"][aria-current="location"]) {
+  --map-row: var(--current-height);
+}
+.world-index:has(a[href="#world-background"][aria-current="location"]) {
+  --settings-row: var(--current-height);
+  --marker-y: var(--settings-center);
+}
+.world-index:has(a[href="#bestiary"][aria-current="location"]) {
+  --bestiary-row: var(--current-height);
+  --marker-y: var(--bestiary-center);
+}
+/* 菱形标记使用位移动画，沿三个标签的左缘滑动。 */
+.world-index::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto var(--marker-x);
+  width: .49rem;
+  height: .49rem;
+  border: 1px solid #ffe5ae;
+  background: #e6bc77;
+  box-shadow: 0 0 .6rem #e7bd7773;
+  transform: translate(-50%, calc(var(--marker-y) - 50%)) rotate(45deg);
+  transition: transform var(--tab-motion);
+  pointer-events: none;
+}
+/* 上下地形片在竖向和斜边方向同时淡出，延伸书签的轮廓。 */
+.world-index__edge {
+  width: 100%;
+  background-image: linear-gradient(90deg, #14242fd6 5%, #14242f8f 40%, #14242f12), url("./assets/map/晴空纪-地形.png");
+  background-size: cover, auto 1660%;
+  background-repeat: no-repeat;
+  filter: saturate(.64) blur(.65px);
+  opacity: .78;
+  mask-composite: intersect;
+  pointer-events: none;
+}
+.world-index__edge--top {
+  clip-path: polygon(0 0, calc(100% - var(--edge-cut)) 0, 100% 100%, 0 100%);
+  background-position: center, 37% 11%;
+  mask-image: linear-gradient(180deg, transparent 4%, #000b 64%, #000),
+    linear-gradient(90deg, #000 70%, transparent 100%);
+}
+.world-index__edge--bottom {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--edge-cut)) 100%, 0 100%);
+  background-position: center, 74% 74%;
+  mask-image: linear-gradient(0deg, transparent 4%, #000b 64%, #000),
+    linear-gradient(90deg, #000 70%, transparent 100%);
+}
+/* 地形从文字的暗部过渡到右侧取景，常态下压低色彩与边线亮度。 */
 .world-index a {
-  --tip: 1.4rem;
-  --tab-outline: polygon(0 0, calc(100% - .45rem) 0, 100% .45rem,
-    calc(100% - var(--tip)) 100%, 0 100%);
-  --shade: linear-gradient(92deg, #06121af2, #0a1827c9 42%, #0a172363 86%);
+  /* 暗部渐变给文字留出稳定的对比。 */
+  --shade: linear-gradient(90deg, #101f2bf7 10%, #12232de8 36%, #15293497 66%, #0e1d2955);
   position: relative;
   isolation: isolate;
   display: flex;
   align-items: center;
-  width: 78%;
-  min-height: 3.65rem;
-  padding: .65rem var(--tip) .65rem clamp(.85rem, 2vw, 1.85rem);
-  clip-path: var(--tab-outline);
-  background-color: #63736c;
-  color: #eef0e8;
+  width: 82%;
+  padding: .58rem var(--tab-cut) .58rem clamp(1.7rem, 3.45vw, 3.25rem);
+  clip-path: var(--tab-shape);
+  background-color: #45616b;
+  color: #dae6e5;
   text-decoration: none;
-  text-shadow: 0 1px 4px #061017;
-  font: 400 clamp(1.18rem, 1.65vw, 1.48rem)/1.3 var(--font-tab);
-  letter-spacing: .12em;
+  text-shadow: 0 1px 3px #09151e;
+  font: 400 var(--tab-text)/1.25 var(--font-tab);
+  letter-spacing: .14em;
   white-space: nowrap;
-  transition: width .22s ease, min-height .22s ease, color .18s ease;
+  transition: width var(--tab-motion), font-size var(--tab-motion), background-color .17s ease, color .17s ease;
 }
-/* 三张书签以苍冕山脉、星野大森林和赤炉大火山区分章节。 */
+/* 三张标签从同一张无字地形图取景，复用地图首屏已加载的资源。 */
 .world-index a[href="#geography"]        { --scene: 60.4% 20.9%; --scene-small: 59% 20.9%; }
 .world-index a[href="#world-background"] { --scene: 12.5% 21.3%; --scene-small: 20.8% 21.3%; }
 .world-index a[href="#bestiary"]         { --scene: 96% 48.1%; --scene-small: 90% 48.1%; }
@@ -261,33 +344,71 @@ h2 {
   position: absolute;
   z-index: -1;
   inset: 1px 1px 1px 0;
-  clip-path: var(--tab-outline);
-  background-image: var(--shade), url("./assets/map/晴空纪-世界地图.png");
+  clip-path: var(--tab-shape);
+  background-image: var(--shade), url("./assets/map/晴空纪-地形.png");
   background-position: center, var(--scene);
-  background-size: cover, auto 1420%;
+  background-size: cover, auto 1060%;
   background-repeat: no-repeat;
+  filter: saturate(.66);
 }
-.world-index a:hover { color: white; background-color: #d4dec9; }
-.world-index a[aria-current="location"] {
-  --shade: linear-gradient(95deg, #523719eb 0%, #27342bb3 43%, #13251e12 86%);
-  width: 100%;
-  min-height: 5rem;
-  background-color: #f5cf84;
-  color: #fff2d2;
-  font-size: clamp(1.36rem, 2.08vw, 1.87rem);
-}
-.world-index a[aria-current="location"]::before { inset: 2px 2px 2px 0; }
-.world-index a[aria-current="location"]::after {
+/* 各行的空心菱形与移动的定位标记沿用站点标记的轮廓。 */
+.world-index a::after {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
-  width: .38rem;
-  background: #ffdb93;
+  inset: 50% auto auto var(--marker-x);
+  width: .45rem;
+  height: .45rem;
+  border: 1px solid currentColor;
+  transform: translate(-50%, -50%) rotate(45deg);
+  color: #83a4ab;
+}
+/* 相邻行略收窄，远端再缩一阶，当前标签用更长的轮廓和金边标记。 */
+.world-index a:has(+ a[aria-current="location"]),
+.world-index a[aria-current="location"] + a { width: 91%; }
+.world-index a[aria-current="location"] {
+  --shade: linear-gradient(90deg, #392c20f7 6%, #343229eb 37%, #242c286b 71%, #172a3038);
+  width: 100%;
+  background-color: #daba81;
+  color: #fff2d2;
+  font-size: var(--open-text);
+}
+.world-index a[aria-current="location"]::before { inset-inline-start: .23rem; filter: saturate(.92); }
+/* 鼠标预览借用相邻两行的高度，整组的占位和阅读位置保持稳定。 */
+@media (hover: hover) and (pointer: fine) {
+  .world-index:has(a:hover) {
+    /* 本行增高量等于两行的合计收缩量。 */
+    --hover-share: .23rem;
+    --idle-height: calc(var(--tab-height) - var(--hover-share));
+    --current-height: var(--idle-height);
+    --hover-height: calc(var(--open-height) + var(--hover-share) * 2);
+  }
+  .world-index:has(a[href="#geography"]:hover) {
+    --map-row: var(--hover-height);
+    --marker-y: var(--map-center);
+  }
+  .world-index:has(a[href="#world-background"]:hover) {
+    --settings-row: var(--hover-height);
+    --marker-y: var(--settings-center);
+  }
+  .world-index:has(a[href="#bestiary"]:hover) {
+    --bestiary-row: var(--hover-height);
+    --marker-y: var(--bestiary-center);
+  }
+  .world-index:has(a:hover) a { width: 82%; font-size: var(--tab-text); }
+  .world-index:has(a:hover) a:where(:has(+ a:hover), a:hover + a) { width: 91%; }
+  .world-index:has(a:hover) a:hover { width: 100%; font-size: var(--open-text); }
+  .world-index a:hover:not([aria-current="location"]) {
+    --shade: linear-gradient(90deg, #28332ff7 10%, #203336df 38%, #132b3029 90%);
+    background-color: #a3c5bc;
+    color: #f7f8eb;
+  }
+  .world-index a:hover::before { filter: saturate(.9); }
 }
 /* 焦点画在切角内部，避免键盘焦点环被裁掉。 */
-.world-index a:focus-visible { background-color: #c9fff4; text-decoration: underline; text-underline-offset: .26em; }
-.world-index a:focus-visible::before { inset: 3px 3px 3px 0; }
-.world-content { width: min(100%, 72rem); min-width: 0; justify-self: center; }
+.world-index a:focus-visible { background-color: #b5efe5; text-decoration: underline; text-underline-offset: .26em; }
+.world-index a:focus-visible::before { inset: 2px 2px 2px .23rem; }
+/* 宽屏上正文从侧栏内侧展开，仍以页头的内容宽度为上限。 */
+.world-content { width: min(100%, var(--shell-width)); min-width: 0; justify-self: start; }
 .reading-section + .reading-section {
   margin-top: clamp(2.5rem, 5vw, 5rem);
   border-top: 1px solid var(--line);
@@ -1195,22 +1316,36 @@ h2 {
   .hero h1 { font-size: clamp(3.3rem, 12vw, 5.6rem); }
   .hero__subtitle { margin-top: .45rem; }
   .hero__description { margin-top: .8rem; }
-  /* 手机保留左侧书签，两个汉字仍完整显示。 */
+  /* 手机收短两端装饰，定位标记贴在左缘，为两个汉字留足空间。 */
   :root { --reading-offset: 4.85rem; }
-  .world-reader { grid-template-columns: 4rem minmax(0, 1fr); gap: .8rem; padding-inline-end: .75rem; }
-  .world-index { gap: .3rem; }
-  .world-index a {
-    --tip: .42rem;
-    justify-content: center;
-    width: 83%;
-    min-height: 2.8rem;
-    padding: .42rem .38rem .42rem .15rem;
-    font-size: 1rem;
-    letter-spacing: .03em;
+  .world-reader { --world-rail-width: clamp(4.4rem, 13vw, 6rem); gap: .65rem; padding-inline-end: .75rem; }
+  .world-index {
+    --tab-cut: .45rem;
+    --edge-cut: 1.25rem;
+    --edge-height: 1.35rem;
+    --tab-height: 3.25rem;
+    --open-height: 4.1rem;
+    --tab-text: 1.13rem;
+    --open-text: 1.3rem;
+    --index-gap: .18rem;
+    --marker-x: 0px;
+    margin-block-start: -.45rem;
+    padding-inline-end: .32rem;
   }
-  .world-index a::before { background-position: center, var(--scene-small); }
-  .world-index a[aria-current="location"] { min-height: 3.55rem; font-size: 1.12rem; }
-  .world-index a[aria-current="location"]::after { width: .15rem; }
+  .world-index::after {
+    width: .19rem;
+    height: 1rem;
+    border: 0;
+    border-radius: 0 .1rem .1rem 0;
+    transform: translateY(calc(var(--marker-y) - 50%));
+  }
+  .world-index a {
+    justify-content: center;
+    padding: .35rem .48rem .35rem .42rem;
+    letter-spacing: .05em;
+  }
+  .world-index a::before { background-position: center, var(--scene-small); background-size: cover, auto 1280%; }
+  .world-index a::after { display: none; }
   .settings-cover {
     background-image: linear-gradient(95deg, #111e28f5, #111e28bd), url("./assets/map/晴空纪-地形.png");
   }
@@ -1232,7 +1367,7 @@ h2 {
   .site-nav a { padding-inline: clamp(.39rem, calc(3.8vw - .38rem), .78rem); font-size: .875rem; letter-spacing: 0; }
   .site-nav a::before { display: none; }
   .region-list, .rule-list { grid-template-columns: minmax(0, 1fr); }
-  .world-reader { grid-template-columns: 3.65rem minmax(0, 1fr); gap: .6rem; padding-inline-end: .5rem; }
+  .world-reader { gap: .55rem; padding-inline-end: .5rem; }
   .group-filters { gap: .3rem; }
   .atlas-controls { padding-inline: .4rem; }
   .atlas-controls .filter-button { padding-inline: .48rem; }
@@ -1243,15 +1378,15 @@ h2 {
   .atlas-dialog__head { top: -.85rem; }
 }
 
-/* 横屏手机减少书签高度，入口在页头下保持可触达。 */
+/* 矮屏同时收紧标签和装饰，三个入口都能在页头下触达。 */
 @media (max-height: 480px) {
-  .world-index a { min-height: 2.75rem; padding-block: .2rem; }
-  .world-index a[aria-current="location"] { min-height: 3.4rem; }
+  .world-index { --edge-height: .88rem; --tab-height: 3.1rem; --open-height: 3.85rem; }
+  .world-index a { padding-block: .2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .site-nav a { transition: none; }
   .site-nav a:hover { transform: none; }
   html { scroll-behavior: auto; }
-  .world-index a, .filter-button, .species-card { transition: none; }
+  .world-index, .world-index::after, .world-index a, .filter-button, .species-card { transition: none; }
 }
