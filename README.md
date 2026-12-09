@@ -4,13 +4,7 @@
 
 ## 本地预览
 
-用浏览器打开仓库根目录的 `index.html` 即可访问主页。整理图鉴图片时，用 Node.js 22 或更新版本在仓库根目录运行以下命令。终端保持运行时，放入、删除或移动图片后刷新页面，即可看到更新。
-
-```sh
-node scripts/character-catalog.mjs --watch
-```
-
-也可用 `node scripts/character-catalog.mjs` 单次更新本地图鉴索引。
+用浏览器打开仓库根目录的 `index.html` 即可访问主页。角色立绘更新后，按下文生成正式资源并刷新页面。
 
 ## 补充资料
 
@@ -22,13 +16,17 @@ node scripts/character-catalog.mjs --watch
 
 ## 角色图鉴图片
 
-将网站立绘放在 `assets/character-references/images/种族/子种类/角色/构图/`。例如，魅魔01的全身图放在 `assets/character-references/images/恶魔/魅魔/魅魔01/全身/`。恶魔的其他子种类可放在同级的「纯恶魔」「魔人」目录。
+标准立绘在 `参考资料/素材/标准化角色素材/大种族/子种族XX/skinXX/XX.png`。例如，`恶魔/魅魔01/skin01/01.png` 是魅魔01的第一套皮肤的第一张全身立绘。
 
-- 角色目录下按「全身」「半身」「四分之三」「插画」存放图片。四分之三用于存放 3/4 构图。同一角色目录下的图都会归入一张角色卡。支持 WebP、PNG、JPG、JPEG、AVIF、GIF 和 BMP。
-- 没有子种类的种族沿用设定中的正式种族名作为第二级目录，例如 `龙族/龙族/龙族01`。已有的种族散图放入「散图」组。子种类尚未确认的恶魔散图放在 `恶魔/未细分/散图`，显示在恶魔种族图鉴内。
-- 可将较小的图片放进构图目录内的「缩略图」子目录，文件名和扩展名须与大图一致。只有大图时，页面会用大图作为预览。删除大图后，对应缩略图会从图鉴中移除。
+- 每种子种族、每个角色下的皮肤、每套皮肤下的图片各自从 `01` 连续编号。没有细分名称的种族沿用大种族名，如 `龙族/龙族01`。
+- 同一角色卡可切换不同皮肤。同套衣装的各个角度或姿势放在同一个 `skinXX`，每张都是 1024 × 1792 的透明全身 PNG。
+- 正式大图和缩略图由标准化目录统一生成，分别放入 `assets/character-references/images` 和 `assets/character-references/thumbs`。两处都镜像原目录结构，使用无损 WebP。
 
-`assets/character-references/catalog.js` 由脚本自动生成。增删立绘只需操作图片文件。参考资料中的原始截图和标准化 PNG 保留作素材归档。
+增删或调整标准化图片后，用 Node.js 22 或更新版本以及装有 Pillow 的 Python 3.10 或更新版本，在根目录运行以下命令。脚本会同步官网大图、缩略图和 `catalog.js`。
+
+```sh
+python scripts/sync-character-portraits.py
+```
 
 ## 静态部署
 

@@ -235,8 +235,9 @@ h2 {
   --open-text: clamp(1.62rem, 2.48vw, 2.14rem);
   /* 两端过渡图与最窄标签对齐，悬停时两端的宽度也保持稳定。 */
   --narrow-tab-width: 82%;
+  /* 标签与过渡图统一留出细缝，桌面和手机采用同一间距。 */
+  --index-gap: .25rem;
   /* 上下等分标签之外的可用高度，短视口优先容纳三个入口。 */
-  --index-gap: clamp(.36rem, min(1.65svh, var(--tab-height) * .19), .95rem);
   --edge-scale: .62;
   --edge-room: calc((100svh - var(--reading-offset) - var(--tab-height) * 2 - var(--open-height) - var(--index-gap) * 4 - .75rem) / 2);
   --edge-height: max(0px, min(calc(var(--tab-height) * 1.58), calc(var(--world-rail-width) * var(--edge-scale)), var(--edge-room)));
@@ -916,7 +917,7 @@ h2 {
 
 .region-list p + p, .rule-list p + p { margin-top: .45rem; }
 
-/* 设定与图鉴共享搜索样式，插画保留原始方形构图。 */
+/* 设定与图鉴共享搜索样式。 */
 .bestiary__lead {
   display: flex;
   justify-content: space-between;
@@ -975,20 +976,44 @@ h2 {
   justify-content: space-between;
   gap: .6rem 1rem;
   margin-top: 1.1rem;
-  padding: .65rem .75rem;
-  border-block: 1px solid var(--line);
-  background: #102029;
+  border-bottom: 1px solid var(--line);
 }
+.atlas-mode { display: flex; flex-wrap: wrap; gap: 1.2rem; }
+.atlas-mode__button {
+  min-height: 2.85rem;
+  padding: .45rem .2rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font: 650 1.02rem/1.4 var(--font-body);
+}
+.atlas-mode__button:hover { color: var(--text); }
+.atlas-mode__button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
+.atlas-guide { padding-block: .45rem; font-size: .82rem; }
+
+/* 大种族入口与子种族筛选共享一个筛选带。 */
+.atlas-taxonomy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .7rem 1.2rem;
+  padding: .75rem;
+  background: #102029;
+  border-bottom: 1px solid var(--line);
+}
+.atlas-families,
 .group-filters {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
 }
 
-.atlas-race { display: flex; align-items: center; gap: .65rem; color: var(--muted); }
+.atlas-select { display: flex; align-items: center; gap: .65rem; color: var(--muted); }
 /* 图鉴筛选项使用界面正文字体，扩展类别时字形保持一致。 */
-.atlas-controls .filter-button { font: 650 .95rem/1.4 var(--font-body); }
-.atlas-race select {
+.atlas-taxonomy .filter-button { font: 650 .95rem/1.4 var(--font-body); }
+.atlas-select select {
   min-width: 8.5rem;
   min-height: 2.75rem;
   padding: .35rem .65rem;
@@ -1084,7 +1109,14 @@ h2 {
   background: radial-gradient(ellipse at 50% 40%, #465b60, #263e48 65%, #182b35);
   border-bottom: 1px solid var(--line);
 }
-.species-card__image.is-portrait { object-fit: contain; padding: .35rem; }
+.species-card__image.is-portrait {
+  object-fit: contain;
+  padding: .5rem .65rem 0;
+  aspect-ratio: 4 / 5.5;
+  background:
+    linear-gradient(0deg, #101e2770, transparent 42%),
+    radial-gradient(ellipse at 50% 43%, #526867, #243b45 67%, #162832);
+}
 .species-card__placeholder { display: grid; place-items: center; color: var(--muted); }
 
 .species-card__body {
@@ -1153,7 +1185,7 @@ h2 {
 
 .dialog-close:hover { border-color: var(--gold); }
 
-/* 图鉴详情以大图和正文并排，完整显示透明立绘及横版插画。 */
+/* 详情把全身展示、换装和查阅设定放在同一个窗口内。 */
 .atlas-dialog__head {
   position: sticky;
   z-index: 2;
@@ -1171,8 +1203,53 @@ h2 {
 .detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-areas: "stage wardrobe" "stage profile";
+  grid-template-rows: auto 1fr;
   gap: clamp(1rem, 4vw, 2rem);
   align-items: start;
+}
+.atlas-media { grid-area: stage; min-width: 0; }
+.detail-content { grid-area: profile; }
+.detail-layout:has(.atlas-wardrobe[hidden]) { grid-template-areas: "stage profile"; grid-template-rows: auto; }
+.atlas-wardrobe {
+  grid-area: wardrobe;
+  min-width: 0;
+  padding: .85rem;
+  background: #11232e;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.atlas-wardrobe h3 { margin-bottom: .55rem; font: 650 1rem/1.4 var(--font-body); }
+.atlas-wardrobe__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.9rem, 1fr));
+  gap: .45rem;
+  max-height: 19.75rem;
+  overflow: auto;
+  scrollbar-color: #66828b var(--ink-deep);
+}
+.atlas-skin {
+  display: grid;
+  grid-template-rows: 5rem auto auto;
+  gap: .12rem;
+  min-width: 0;
+  padding: .28rem .24rem .33rem;
+  border: 1px solid #48626c;
+  border-radius: 3px;
+  background: #1b303b;
+  color: var(--text);
+  cursor: pointer;
+  font: .85rem/1.4 var(--font-body);
+}
+.atlas-skin img { width: 100%; height: 100%; object-fit: contain; }
+.atlas-skin small { color: var(--muted); }
+.atlas-skin:hover { border-color: var(--teal); }
+.atlas-skin[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: #33413e; }
+.atlas-skin:focus-visible { outline-offset: -3px; }
+.atlas-media__skin {
+  margin: 0 0 .45rem;
+  color: var(--gold);
+  font: 650 .92rem var(--font-body);
 }
 
 .atlas-media__stage {
@@ -1255,7 +1332,10 @@ h2 {
   max-width: none;
   max-height: none;
 }
-.detail-layout:has(.atlas-media[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.detail-layout:has(.atlas-media[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "profile";
+}
 .detail-content h3 {
   margin-bottom: .5rem;
   color: var(--gold);
@@ -1335,7 +1415,6 @@ h2 {
     --open-height: 4.1rem;
     --tab-text: 1.13rem;
     --open-text: 1.3rem;
-    --index-gap: .38rem;
     --marker-x: 0px;
     margin-block-start: -.45rem;
     padding-inline-end: .32rem;
@@ -1361,7 +1440,11 @@ h2 {
   .species-search { width: 100%; }
   .species-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lore-definitions > div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
-  .detail-layout { grid-template-columns: minmax(0, 1fr); }
+  .detail-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "wardrobe" "stage" "profile"; grid-template-rows: auto; }
+  .detail-layout:has(.atlas-wardrobe[hidden]) { grid-template-areas: "stage" "profile"; }
+  .detail-layout:has(.atlas-media[hidden]) { grid-template-areas: "profile"; }
+  .atlas-wardrobe__list { display: flex; max-height: none; padding-bottom: .35rem; overflow-x: auto; }
+  .atlas-skin { flex: 0 0 4.55rem; grid-template-rows: 3.55rem auto auto; }
   .atlas-media__stage { height: clamp(11rem, 38dvh, 24rem); }
 }
 
@@ -1376,9 +1459,9 @@ h2 {
   .site-nav a::before { display: none; }
   .region-list, .rule-list { grid-template-columns: minmax(0, 1fr); }
   .world-reader { gap: .55rem; padding-inline-end: .5rem; }
-  .group-filters { gap: .3rem; }
-  .atlas-controls { padding-inline: .4rem; }
-  .atlas-controls .filter-button { padding-inline: .48rem; }
+  .atlas-families, .group-filters { gap: .3rem; }
+  .atlas-taxonomy { padding-inline: .4rem; }
+  .atlas-taxonomy .filter-button { padding-inline: .48rem; }
   .species-grid { gap: .55rem; }
   .species-card__body { padding: .55rem .6rem .62rem; }
   .species-card__title { font-size: 1.05rem; }

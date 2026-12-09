@@ -11,8 +11,8 @@ from pathlib import Path
 CANVASES = {"全身": (1024, 1792), "四分之三": (1024, 1408), "半身": (1024, 1024)}
 # 项目内素材位置；项目识别不依赖技能安装在哪个目录。
 CATALOG = Path("参考资料/素材/标准化角色素材")
-# 两个链接后面的表格单元格是该文件独有的原画观察笔记。
-NOTE_ROW = re.compile(r"^\|\s*\[[^\]]+\]\([^|]+\)\s*\|\s*\[([^\]]+\.png)\]\([^|]+\)\s*\|\s*(.*?)\s*\|\s*$")
+# 读取标准 PNG 的链接目标及笔记；相同的 01.png 可出现在多个皮肤中。
+NOTE_ROW = re.compile(r"^\|[^|]*\|\s*\[[^\]]+\]\(([^|]+\.png)\)\s*\|\s*(.*?)\s*\|\s*$")
 
 
 def project_catalog(project):
@@ -26,13 +26,14 @@ def project_catalog(project):
 
 
 def find_references(args):
-    """按 args 中的种族、分组、取景和搜索词联查两份项目索引，返回匹配总数和参考路径。"""
+    """按 args 中的种族、角色、皮肤、取景及搜索词联查两份索引，返回原画出处和成品路径。"""
     catalog = project_catalog(args.project)
+    original_root = catalog.parent / "角色资源"
     notes = {}
     for line in (catalog / "逐图读画索引.md").read_text(encoding="utf-8-sig").splitlines():
         match = NOTE_ROW.fullmatch(line)
         if match:
-            notes[match[1]] = match[2]
+            notes[Path(match[1]).as_posix()] = match[2]
     keywords = args.query.casefold().split()
     matches = []
     count = 0
@@ -42,14 +43,24 @@ def find_references(args):
             if kind not in CANVASES or (args.kind and args.kind != kind):
                 continue
             standard = Path(row["成品相对路径"])
-            race, group = standard.stem.split("_", 2)[:2]
-            if (args.race and args.race != race) or (args.group and args.group != group):
+            if len(standard.parts) == 4:
+                race, group, skin, _ = standard.parts
+            else:
+                # 旧索引用文件名前缀记录分组，便于在历史工作区继续检索访查。
+                race, group = standard.stem.split("_", 2)[:2]
+                skin = None
+            if ((args.race and args.race != race) or (args.group and args.group != group)
+                    or (args.skin and args.skin != skin)):
                 continue
-            if standard.name not in notes:
-                raise ValueError(f"逐图读画索引缺少 {standard.name} 的原画笔记。")
-            note = notes[standard.name]
-            original = catalog.parent / "角色资源" / row["原图（相对角色资源）"]
-            haystack = " ".join((standard.name, original.name, note, row["局部修复方式"], row["还原说明"])).casefold()
+            relative_path = standard.as_posix()
+            if relative_path not in notes:
+                raise ValueError(f"逐图读画索引缺少 {relative_path} 的原画笔记。")
+            note = notes[relative_path]
+            original = row["原图（相对角色资源）"]
+            previous = row.get("整理前相对路径", "")
+            historic = row.get("历史成品相对路径", "")
+            haystack = " ".join((relative_path, original, previous, historic, note,
+                                 row["局部修复方式"], row["还原说明"])).casefold()
             if any(word not in haystack for word in keywords):
                 continue
             count += 1
@@ -57,10 +68,11 @@ def find_references(args):
                 # 局部参考仅在 CSV 有明确来源时提供，便于与原画可见部位逐一核对。
                 repair_source = row["局部修复参考图（相对角色资源）"]
                 matches.append({
-                    "race": race, "group": group, "kind": kind, "file": standard.name,
-                    "original": str(original), "standard": str(catalog / standard), "note": note,
+                    "race": race, "group": group, "skin": skin, "kind": kind, "file": standard.name,
+                    "original": str(original_root / original) if original else None,
+                    "standard": str(catalog / standard), "note": note, "historic": historic or None,
                     "repair": row["局部修复方式"], "repair_note": row["还原说明"],
-                    "repair_reference": str(catalog.parent / "角色资源" / repair_source) if repair_source else None,
+                    "repair_reference": str(original_root / repair_source) if repair_source else None,
                 })
     return {"total": count, "returned": len(matches), "matches": matches}
 
@@ -138,12 +150,13 @@ def main():
     for command in (find, check):
         command.add_argument("--project", type=Path, default=argparse.SUPPRESS, help="项目根目录")
     find.add_argument("--race", help="种族的完整归档名")
-    find.add_argument("--group", help="原分组完整名，例如 龙族01")
-    find.add_argument("--kind", choices=CANVASES)
-    find.add_argument("--query", default="", help="查文件名、原画笔记或修复说明；多个词用空格分隔，须全部命中")
+    find.add_argument("--group", help="角色完整编号，例如 魅魔01")
+    find.add_argument("--skin", help="皮肤目录完整名，例如 skin01")
+    find.add_argument("--kind", choices=CANVASES, help="构图筛选，当前项目只收录全身")
+    find.add_argument("--query", default="", help="查新旧路径、原图笔记或修复说明，空格分词须全部命中")
     find.add_argument("--limit", type=int, default=10, help="最多显示的记录数，默认 10")
     check.add_argument("png", type=Path, help="待检 PNG 的绝对路径或相对当前工作目录的路径")
-    check.add_argument("--kind", choices=CANVASES, required=True)
+    check.add_argument("--kind", choices=CANVASES, default="全身", help="默认验收全身，其他画幅可显式指定")
     args = parser.parse_args()
     try:
         if args.command == "find":

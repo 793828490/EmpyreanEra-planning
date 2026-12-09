@@ -807,16 +807,26 @@ class EmpyreanAtlas {
 
 }
 
-/** @typedef {{race:string,subtype:string,group:string,kind:string,label:string,thumb:string,image:string}} CharacterEntry 从种族、子种类、角色及构图目录生成的立绘索引，含图片标签及两种网页图片路径。 */
+/** @typedef {{race:string,subtype:string,group:string,skin:string,label:string,thumb:string,image:string}} CharacterEntry 来自大种族、子种族编号和皮肤目录的立绘索引。 */
 /** @typedef {{src:string,thumb:string,label:string,alt:string,portrait?:boolean}} AtlasPicture 图鉴图片的浏览图、缩略图、读屏说明和立绘标记。 */
-/** @typedef {{key:string,name:string,race:string,family?:string,type:string,profile?:object,pictures:AtlasPicture[],terms?:string}} AtlasRecord 图鉴卡的索引键、名称、种族、类别、已确认资料及图片集。 */
+/** @typedef {{key:string,name:string,race:string,subtype?:string,type?:string,profile?:object,lore?:object,pictures:AtlasPicture[],skins?:Map<string,AtlasPicture[]>,terms?:string}} AtlasRecord 图鉴条目及其设定附图或分皮肤的立绘。 */
 
 // 图鉴负责合并资料和立绘，每次只渲染当前页的卡片与当前打开的图片集。
 class AtlasGallery {
   /** @type {Map<string, AtlasRecord>} 以名称查询设定条目，并以目录查询各个立绘角色。 */
   records = new Map();
-  /** @type {AtlasRecord[]} 按可浏览图片数量优先排列的条目，建立后供筛选复用。 */
-  ordered;
+  /** @type {AtlasRecord[]} 按正式目录顺序排列的立绘角色。 */
+  portraits = [];
+  /** @type {AtlasRecord[]} 按设定资料顺序排列的词条。 */
+  profiles = [];
+  /** @type {Map<string,Set<string>>} 立绘目录中每个大种族可选的子种族。 */
+  taxonomy = new Map();
+  /** @type {string} 当前浏览立绘或设定资料。 */
+  mode = "portraits";
+  /** @type {string} 立绘选中的大种族，空串表示全部。 */
+  family = "";
+  /** @type {string} 搜索指定的皮肤编号，打开结果时直接选中。 */
+  searchedSkin = "";
   /** @type {AtlasRecord[]} 当前类别、种族与关键词共同命中的条目。 */
   matches = [];
   /** @type {string} 当前图鉴类别，空串表示全部。 */
@@ -829,12 +839,18 @@ class AtlasGallery {
   current = null;
   /** @type {number} 当前大图在图片集中的位置，从零开始。 */
   pictureIndex = 0;
+  /** @type {AtlasPicture[]} 当前皮肤或设定条目可浏览的图片。 */
+  pictures = [];
   /** @type {HTMLInputElement} 图鉴独立的搜索框。 */
   search = document.getElementById("species-search");
   /** @type {HTMLElement} 全部、怪物、人物和道具按钮的容器。 */
   filters = document.getElementById("group-filters");
-  /** @type {HTMLSelectElement} 根据图鉴类别更新的种族选项。 */
-  race = document.getElementById("atlas-race");
+  /** @type {HTMLElement} 立绘与设定资料的视图切换按钮组。 */
+  modes = document.getElementById("atlas-mode");
+  /** @type {HTMLElement} 立绘的大种族选择按钮组。 */
+  families = document.getElementById("atlas-families");
+  /** @type {HTMLSelectElement} 当前大种族之下可筛选的子种族。 */
+  subtype = document.getElementById("atlas-subtype");
   /** @type {HTMLElement} 筛选结果与已显示范围的读屏提示。 */
   result = document.getElementById("result-meta");
   /** @type {HTMLElement} 当前页的卡片容器。 */
@@ -849,23 +865,47 @@ class AtlasGallery {
   picture = this.dialog.querySelector(".detail-image");
   /** @type {HTMLElement} 支持横向浏览的缩略图列表。 */
   thumbs = this.dialog.querySelector(".atlas-media__thumbs");
+  /** @type {HTMLElement} 当前角色的皮肤选择区。 */
+  wardrobe = this.dialog.querySelector(".atlas-wardrobe");
+  /** @type {HTMLElement} 按皮肤编号排列的封面按钮。 */
+  skinList = this.wardrobe.querySelector(".atlas-wardrobe__list");
 
   /**
    * 合并已有图鉴和角色目录，并绑定筛选、翻页以及详情输入。
    * @param {Array<{title:string,type:string,entries:object[]}>} groups 图鉴资料及默认类别。
-   * @param {CharacterEntry[]} illustrations 按现有种族和角色分组整理的图片资源。
+   * @param {CharacterEntry[]} illustrations 按大种族、子种族编号及皮肤分组的立绘。
+   * @param {object[]} loreSections 设定页中可关联到现有种族的资料。
    */
-  constructor(groups, illustrations) {
-    this.indexRecords(groups, illustrations);
+  constructor(groups, illustrations, loreSections) {
+    this.indexRecords(groups, illustrations, loreSections);
+    this.renderFamilies();
     this.search.addEventListener("input", () => this.filter());
-    this.race.addEventListener("change", () => this.filter());
+    this.subtype.addEventListener("change", () => this.filter());
+    this.modes.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button || this.mode === button.value) return;
+      this.mode = button.value;
+      for (const item of this.modes.children) item.setAttribute("aria-pressed", String(item === button));
+      const portraits = this.mode === "portraits";
+      this.families.hidden = !portraits;
+      this.filters.hidden = portraits;
+      this.search.placeholder = portraits ? "搜索种族、角色编号或皮肤" : "搜索名称、能力或栖地";
+      this.setSubtypeOptions();
+      this.filter();
+    });
+    this.families.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button || button.value === this.family) return;
+      this.family = button.value;
+      for (const item of this.families.children) item.setAttribute("aria-pressed", String(item === button));
+      this.setSubtypeOptions();
+      this.filter();
+    });
     this.filters.addEventListener("click", (event) => {
-      // 根据已有分类更新种族选项，再统一筛选卡片。
       const button = event.target.closest("button");
       if (!button || this.type === button.value) return;
       this.type = button.value;
       for (const item of this.filters.children) item.setAttribute("aria-pressed", String(item === button));
-      this.setRaceOptions();
       this.filter();
     });
     this.grid.addEventListener("click", (event) => {
@@ -885,16 +925,17 @@ class AtlasGallery {
     });
     this.bindPictureControls();
     this.bindOriginalViewer();
-    this.setRaceOptions();
+    this.setSubtypeOptions();
     this.filter();
   }
 
   /**
-   * 构建条目和检索索引。散图归到种族条目，同一个体目录的图片共享一张角色卡。
+   * 构建设定资料和角色卡索引，一张角色卡归并其所有皮肤。
    * @param {Array<{title:string,type:string,entries:object[]}>} groups 已有的生物与道具资料。
    * @param {CharacterEntry[]} illustrations 来源目录中的角色图片。
+   * @param {object[]} loreSections 世界种族设定的原始分节。
    */
-  indexRecords(groups, illustrations) {
+  indexRecords(groups, illustrations, loreSections) {
     // 自动生成的浏览图与缩略图路径均以此资源目录为基准。
     const illustrationRoot = "./assets/character-references/";
     // 已有设定图继续作为种族条目的首张图片。
@@ -915,77 +956,92 @@ class AtlasGallery {
           pictures.unshift({ src: source, thumb: source, label: "设定图", alt: profile.alt ?? profile.name });
         }
         // 设定卡保留名称索引，供地域条目直接打开。
-        this.records.set(profile.name, { key: profile.name, name: profile.name, race, type, profile, pictures });
+        const entry = { key: profile.name, name: profile.name, race, type, profile, pictures };
+        this.records.set(profile.name, entry);
+        this.profiles.push(entry);
       }
     }
 
-    // 目录决定子种类和个体身份，未细分的散图仍归入上级种族资料。
+    // 精确匹配已有种族标题，允许设定条目包含「族」后缀。
+    const lore = new Map(loreSections.flatMap((section) => section.entries)
+      .map((entry) => [entry.title, entry]));
     for (const item of illustrations) {
-      const race = item.subtype === "未细分" ? item.race : item.subtype;
-      const isLoose = item.group === "散图";
-      const name = isLoose ? race : item.group;
-      const key = isLoose ? name : [item.race, item.subtype, item.group].join("/");
+      const key = [item.race, item.group].join("/");
       let record = this.records.get(key);
       if (!record) {
-        const namedRecord = this.records.get(name);
-        // 优先引用已收录的子种类设定，例如蛇人。缺少专门资料时沿用上级种族设定。
-        const subtype = this.records.get(race);
-        const family = this.records.get(item.race);
-        // 显式标有子种类的个体资料可关联一个同名目录，并通过上级种族筛选。
-        record = namedRecord?.profile?.race === race && !namedRecord.family ? namedRecord : {
+        const ancestors = [item.group, item.subtype, item.race];
+        const knownProfile = ancestors.map((name) => this.records.get(name)?.profile).find(Boolean);
+        const knownLore = ancestors.map((name) => lore.get(name) ?? lore.get(name + "族")).find(Boolean);
+        record = {
           key,
-          name,
-          race,
-          type: subtype?.type ?? family?.type ?? "人物",
-          profile: subtype?.profile ?? family?.profile,
+          name: item.group,
+          race: item.race,
+          subtype: item.subtype,
+          profile: knownProfile,
+          lore: knownLore,
           pictures: [],
+          skins: new Map(),
         };
-        record.family = item.race;
+        if (!this.taxonomy.has(item.race)) this.taxonomy.set(item.race, new Set());
+        this.taxonomy.get(item.race).add(item.subtype);
         this.records.set(key, record);
+        this.portraits.push(record);
       }
-      // 直接使用扫描结果，图鉴按当前目录中的实际文件显示可选图片。
-      record.pictures.push({
+      // 每个 skin 目录只加载当前选中的立绘，封面直接使用该皮肤第一张。
+      if (!record.skins.has(item.skin)) record.skins.set(item.skin, []);
+      record.skins.get(item.skin).push({
         src: illustrationRoot + item.image,
         thumb: illustrationRoot + item.thumb,
         label: item.label,
-        alt: name + " " + item.label,
-        portrait: item.kind !== "插画",
+        alt: item.group + " 皮肤 " + item.skin.slice(4) + " · 立绘 " + item.label,
+        portrait: true,
       });
     }
 
-    // 合并的个体资料可通过名称和目录定位，搜索列表只展示一次。
-    this.ordered = [...new Set(this.records.values())];
-    for (const entry of this.ordered) {
+    for (const entry of this.records.values()) {
       const profile = entry.profile;
-      entry.terms = normalizeAtlasText([entry.name, entry.race, entry.family, entry.type,
+      entry.terms = normalizeAtlasText([entry.name, entry.race, entry.subtype, entry.type,
+        entry.lore?.description,
         profile?.role, profile?.habitat, profile?.traits, profile?.behavior, profile?.use,
         ...(profile?.facts ?? []).flat(), ...(profile?.aliases ?? [])].join(" "));
     }
-    this.ordered.sort((left, right) => Number(right.pictures.length > 1) - Number(left.pictures.length > 1));
   }
 
-  /** 按当前类别更新种族筛选，保留仍适用的选中项。 */
-  setRaceOptions() {
-    const previous = this.race.value;
-    const races = new Set();
-    for (const entry of this.ordered) {
-      if (this.type && entry.type !== this.type) continue;
-      if (entry.race) races.add(entry.race);
-      if (entry.family) races.add(entry.family);
-    }
-    const options = [...races].sort((left, right) => left.localeCompare(right, "zh-CN"));
-    this.race.replaceChildren(new Option("全部种族", ""), ...options.map((race) => new Option(race, race)));
-    if (races.has(previous)) this.race.value = previous;
-    this.race.closest("label").hidden = races.size === 0;
+  /** 从实际资源目录构建大种族入口。 */
+  renderFamilies() {
+    const buttons = ["", ...this.taxonomy.keys()].map((race) => {
+      const button = atlasElement("button", race || "全部种族", "filter-button");
+      button.type = "button";
+      button.value = race;
+      button.setAttribute("aria-pressed", String(!race));
+      return button;
+    });
+    this.families.replaceChildren(...buttons);
   }
 
-  /** 将关键词、类型和种族同时用于图鉴检索，并返回第一页。 */
+  /** 切换大种族时仅列出该种族实际拥有的子种族，单一选项时收起筛选。 */
+  setSubtypeOptions() {
+    const subtypes = [...(this.taxonomy.get(this.family) ?? [])];
+    const previous = this.subtype.value;
+    this.subtype.replaceChildren(new Option("全部子种族", ""), ...subtypes.map((name) => new Option(name, name)));
+    if (subtypes.includes(previous)) this.subtype.value = previous;
+    this.subtype.closest("label").hidden = this.mode !== "portraits" || subtypes.length < 2;
+  }
+
+  /** 在当前视图内组合种族或资料类型和关键词，筛选后返回第一页。 */
   filter() {
-    const race = this.race.value;
-    const terms = normalizeAtlasText(this.search.value).split(/\s+/).filter(Boolean);
-    this.matches = this.ordered.filter((entry) =>
-      (!this.type || entry.type === this.type) &&
-      (!race || entry.race === race || entry.family === race) &&
+    const portraits = this.mode === "portraits";
+    const subtype = this.subtype.value;
+    const query = normalizeAtlasText(this.search.value);
+    // 搜索 skin02 或「皮肤02」时匹配实际编号，避免把角色编号当成皮肤编号。
+    const skin = portraits ? query.match(/(?:skin|皮肤)\s*(\d+)(?!\d)/) : null;
+    this.searchedSkin = skin ? "skin" + skin[1].padStart(2, "0") : "";
+    const terms = (skin ? query.replace(skin[0], " ") : query).split(/\s+/).filter(Boolean);
+    this.matches = (portraits ? this.portraits : this.profiles).filter((entry) =>
+      (portraits
+        ? (!this.family || entry.race === this.family) && (!subtype || entry.subtype === subtype) &&
+          (!this.searchedSkin || entry.skins.has(this.searchedSkin))
+        : !this.type || entry.type === this.type) &&
       terms.every((term) => entry.terms.includes(term)));
     this.page = 0;
     this.renderPage();
@@ -1004,11 +1060,14 @@ class AtlasGallery {
     this.pages.querySelector(".atlas-page-number").textContent = (this.page + 1) + " / " + pages;
     if (!total) {
       this.result.textContent = "共 0 项";
-      const message = this.type === "道具" && !this.search.value.trim() ? "暂无道具条目。" : "暂无匹配的图鉴条目。";
+      const message = this.mode === "profiles" && this.type === "道具" && !this.search.value.trim()
+        ? "暂无道具条目。" : "暂无匹配的图鉴条目。";
       this.grid.replaceChildren(atlasElement("p", message, "empty-state"));
       return;
     }
-    this.result.textContent = "共 " + total + " 项 · 显示 " + (start + 1) + "–" + end + " 项";
+    this.result.textContent = this.mode === "portraits"
+      ? total + " 个角色 · " + (start + 1) + "–" + end
+      : total + " 条资料 · " + (start + 1) + "–" + end;
     this.grid.replaceChildren(...this.matches.slice(start, end).map((entry) => this.makeCard(entry)));
   }
 
@@ -1023,7 +1082,9 @@ class AtlasGallery {
     // 图片角色使用目录键，种族资料继续使用名称键。
     button.dataset.atlasEntry = entry.key;
     button.setAttribute("aria-haspopup", "dialog");
-    const cover = entry.pictures[0];
+    const cover = entry.skins
+      ? (entry.skins.get(this.searchedSkin) ?? entry.skins.values().next().value)[0]
+      : entry.pictures[0];
     if (cover) {
       // 封面使用缩略图，卡片名称已经提供可读标签。
       const image = atlasElement("img", "", cover.portrait ? "species-card__image is-portrait" : "species-card__image");
@@ -1037,7 +1098,9 @@ class AtlasGallery {
     }
     const caption = atlasElement("span", "", "species-card__body");
     caption.append(atlasElement("span", entry.name, "species-card__title"));
-    if (entry.race && entry.race !== entry.name) {
+    if (entry.skins) {
+      caption.append(atlasElement("span", entry.race + " · " + entry.skins.size + " 套皮肤", "species-card__category"));
+    } else if (entry.race && entry.race !== entry.name) {
       caption.append(atlasElement("span", entry.race, "species-card__category"));
     }
     button.append(caption);
@@ -1054,10 +1117,67 @@ class AtlasGallery {
     if (!entry) return;
     this.current = entry;
     this.dialog.querySelector("#species-detail-title").textContent = entry.name;
-    this.dialog.querySelector(".detail-kicker").textContent = [entry.type, entry.race].filter(Boolean).join(" · ");
+    this.dialog.querySelector(".detail-kicker").textContent = (entry.skins
+      ? [...new Set([entry.race, entry.subtype])]
+      : [entry.type, entry.race].filter(Boolean)).join(" · ");
     this.renderProfile(entry);
+    this.wardrobe.hidden = !entry.skins;
+    this.skinList.replaceChildren(...Array.from(entry.skins ?? [], ([skin, pictures]) => {
+      const button = atlasElement("button", "", "atlas-skin");
+      const image = atlasElement("img");
+      const title = "皮肤 " + skin.slice(4);
+      button.type = "button";
+      button.dataset.skin = skin;
+      button.setAttribute("aria-pressed", "false");
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.src = pictures[0].thumb;
+      button.append(image, atlasElement("span", title), atlasElement("small", pictures.length + " 张"));
+      return button;
+    }));
+    if (entry.skins) {
+      this.selectSkin(entry.skins.has(this.searchedSkin) ? this.searchedSkin : entry.skins.keys().next().value);
+    }
+    else this.renderPictures(entry.pictures);
+    trigger?.focus({ preventScroll: true });
+    this.dialog.showModal();
+    this.dialog.scrollTop = 0;
+    // 搜索直达靠后的皮肤时，让选中的封面在皮肤列表中可见。
+    this.skinList.scrollTo(0, 0);
+    const selectedSkin = this.skinList.querySelector('[aria-pressed="true"]');
+    if (selectedSkin) {
+      const list = this.skinList.getBoundingClientRect();
+      const item = selectedSkin.getBoundingClientRect();
+      this.skinList.scrollBy(Math.max(0, item.right - list.right), Math.max(0, item.bottom - list.bottom));
+    }
+  }
+
+  /**
+   * 切到目标皮肤，并从该皮肤的第一张立绘开始展示。
+   * @param {string} skin 目录中的皮肤编号，例如 skin01。
+   */
+  selectSkin(skin) {
+    for (const button of this.skinList.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.skin === skin));
+    }
+    this.renderPictures(this.current.skins.get(skin), "皮肤 " + skin.slice(4));
+  }
+
+  /**
+   * 构建当前皮肤或设定词条的选图控件。
+   * @param {AtlasPicture[]} pictures 当前可以浏览的图片。
+   * @param {string} skinTitle 当前皮肤标签，设定附图留空。
+   */
+  renderPictures(pictures, skinTitle = "") {
+    this.pictures = pictures;
+    this.pictureIndex = 0;
+    // 单图皮肤也保留缩略图和翻图栏，使切换皮肤时浏览区等高。
+    const showPictureList = pictures.length > 1 || (Boolean(skinTitle) && pictures.length === 1);
+    this.dialog.querySelector(".atlas-media__skin").textContent = skinTitle;
+    this.dialog.querySelector(".atlas-media__skin").hidden = !skinTitle;
     // 用缩略图提供选图入口，只为当前选择加载大图。
-    this.thumbs.replaceChildren(...(entry.pictures.length > 1 ? entry.pictures.map((picture, index) => {
+    this.thumbs.replaceChildren(...(showPictureList ? pictures.map((picture, index) => {
       const button = atlasElement("button", "", "atlas-thumb");
       const image = atlasElement("img");
       button.type = "button";
@@ -1072,14 +1192,12 @@ class AtlasGallery {
       button.append(image);
       return button;
     }) : []));
-    this.dialog.querySelector(".atlas-media").hidden = entry.pictures.length === 0;
-    this.dialog.querySelector(".atlas-media__bar").hidden = entry.pictures.length < 2;
-    this.thumbs.hidden = entry.pictures.length < 2;
-    this.selectPicture(0);
-    trigger.focus({ preventScroll: true });
-    this.dialog.showModal();
-    this.dialog.scrollTop = 0;
+    this.dialog.querySelector(".atlas-media").hidden = pictures.length === 0;
+    this.dialog.querySelector(".atlas-media__bar").hidden = !showPictureList;
+    this.thumbs.hidden = !showPictureList;
     this.thumbs.scrollLeft = 0;
+    if (pictures.length) this.selectPicture(0);
+    else this.picture.removeAttribute("src");
   }
 
   /**
@@ -1088,8 +1206,14 @@ class AtlasGallery {
    */
   renderProfile(entry) {
     const profile = entry.profile;
+    this.detail.hidden = Boolean(entry.skins && !profile && !entry.lore);
+    this.detail.replaceChildren();
+    if (entry.lore) {
+      this.detail.append(atlasElement("h3", entry.lore.title + "设定"),
+        atlasElement("p", entry.lore.description, "detail-summary"));
+    }
     if (!profile) {
-      this.detail.replaceChildren(atlasElement("p", "资料待补充。", "detail-summary"));
+      if (!entry.skins) this.detail.append(atlasElement("p", "资料待补充。", "detail-summary"));
       return;
     }
 
@@ -1107,8 +1231,9 @@ class AtlasGallery {
       row.append(atlasElement("dt", label), atlasElement("dd", value));
       facts.append(row);
     }
-    this.detail.replaceChildren();
-    if (entry.name !== profile.name) this.detail.append(atlasElement("h3", profile.name + "的种族资料"));
+    if (entry.name !== profile.name && entry.lore?.title !== profile.name) {
+      this.detail.append(atlasElement("h3", profile.name + "的种族资料"));
+    }
     this.detail.append(summary, facts);
   }
 
@@ -1118,7 +1243,9 @@ class AtlasGallery {
       // 缩略图直接前往该图，翻图按钮按顺序移动。
       const thumb = event.target.closest("[data-picture-index]");
       const step = event.target.closest("[data-image-step]");
-      if (thumb) this.selectPicture(Number(thumb.dataset.pictureIndex));
+      const skin = event.target.closest("[data-skin]");
+      if (skin) this.selectSkin(skin.dataset.skin);
+      else if (thumb) this.selectPicture(Number(thumb.dataset.pictureIndex));
       else if (step) this.selectPicture(this.pictureIndex + Number(step.dataset.imageStep));
       else if (event.target === this.dialog) {
         const bounds = this.dialog.getBoundingClientRect();
@@ -1128,7 +1255,8 @@ class AtlasGallery {
     });
     this.dialog.addEventListener("keydown", (event) => {
       // 左右键与按钮执行同一套图序边界检查。
-      if (this.current.pictures.length < 2 || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+      if (this.wardrobe.contains(event.target) || this.pictures.length < 2 ||
+          (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
       event.preventDefault();
       this.selectPicture(this.pictureIndex + (event.key === "ArrowRight" ? 1 : -1));
       // 在缩略图上用键盘翻图时，让焦点与选中的图片一致。
@@ -1181,14 +1309,14 @@ class AtlasGallery {
    * @param {number} index 目标图片在条目内的序号，从零开始。
    */
   selectPicture(index) {
-    const picture = this.current.pictures[index];
+    const picture = this.pictures[index];
     if (!picture) return;
     this.pictureIndex = index;
     this.picture.src = picture.src;
     this.picture.alt = picture.alt;
-    this.dialog.querySelector(".atlas-media__count").textContent = (index + 1) + " / " + this.current.pictures.length + " · " + picture.label;
+    this.dialog.querySelector(".atlas-media__count").textContent = (index + 1) + " / " + this.pictures.length + " · " + picture.label;
     this.dialog.querySelector('[data-image-step="-1"]').disabled = index === 0;
-    this.dialog.querySelector('[data-image-step="1"]').disabled = index === this.current.pictures.length - 1;
+    this.dialog.querySelector('[data-image-step="1"]').disabled = index === this.pictures.length - 1;
 
     // 缩略图列表独立横向滚动，选图时不移动详情正文。
     const thumb = this.thumbs.children[index];
@@ -1206,7 +1334,8 @@ class AtlasGallery {
 
 new LibraryNavigation();
 // 先建立图鉴索引，地图和设定再绑定各自的入口。
-const atlasGallery = new AtlasGallery(window.empyreanAtlasData.groups, window.empyreanCharacterCatalog);
+const atlasGallery = new AtlasGallery(window.empyreanAtlasData.groups, window.empyreanCharacterCatalog,
+  window.empyreanAtlasData.world.loreSections);
 new WorldMap(window.empyreanAtlasData.world.maps, window.JOURNEY_ATLAS);
 new EmpyreanAtlas(window.empyreanAtlasData.world, atlasGallery, window.JOURNEY_ATLAS);
 new WorldSectionNavigation();
