@@ -1,4 +1,0 @@
-interface:
-  display_name: "晴空纪角色立绘"
-  short_description: "按晴空纪原画和皮肤目录生成或修改全身立绘，核对透明画布、站位与编号"
-  default_prompt: "请用 $qingkongji-character-art 为晴空纪图鉴制作一张与指定原画匹配的透明全身立绘，并定位对应皮肤目录。"
