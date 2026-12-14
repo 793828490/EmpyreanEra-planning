@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 200 250">
+  <style>
+    .item { display: none }
+    .item:target { display: inline }
+  </style>
+  <defs>
+    <radialGradient id="sky">
+      <stop stop-color="#3b535c"/><stop offset="1" stop-color="#101e2a"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".7" y2="1">
+      <stop stop-color="#965329"/><stop offset=".29" stop-color="#fff3ae"/>
+      <stop offset=".55" stop-color="#d9a450"/><stop offset=".75" stop-color="#80502d"/>
+      <stop offset="1" stop-color="#ffdf8a"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".9" y2=".4">
+      <stop stop-color="#bfefff" stop-opacity=".65"/><stop offset=".28" stop-color="#fff" stop-opacity=".05"/>
+      <stop offset=".7" stop-color="#081321" stop-opacity=".5"/><stop offset="1" stop-color="#86d0ff" stop-opacity=".25"/>
+    </linearGradient>
+    <path id="star" d="M0-11Q1-1 7 0Q1 1 0 11Q-1 1-7 0Q-1-1 0-11" fill="#ffeab8"/>
+    <g id="flask" stroke-linejoin="round">
+      <path d="M81 50h38l-4 29H85Z" fill="#a06337" stroke="#522b20" stroke-width="3"/>
+      <ellipse cx="100" cy="50" rx="19" ry="4" fill="#e5b77c"/>
+      <path d="M80 70v26C12 122 36 206 100 206s88-84 20-110V70Z" fill="#112231" stroke="#c2dfe2" stroke-width="2"/>
+      <path d="M50 128Q70 124 99 131T150 128C171 167 137 201 100 201S29 167 50 128" fill="currentColor"/>
+      <path d="M50 128Q70 124 99 131T150 128Q130 114 100 123T50 128" fill="currentColor"/>
+      <path d="M50 128Q70 124 99 131T150 128Q130 114 100 123T50 128" fill="white" opacity=".43"/>
+      <path d="M80 70v26C12 122 36 206 100 206s88-84 20-110V70Z" fill="url(#glass)"/>
+      <path d="M45 169Q100 227 155 169Q143 197 100 205Q57 197 45 169M74 65Q100 70 126 65V77Q100 83 74 77ZM78 84Q100 91 122 84V96L100 113L78 96Z" fill="url(#gold)" stroke="#734120"/>
+      <path d="M68 105Q42 123 49 151M88 81V94" stroke="white" stroke-width="5" opacity=".7" fill="none" stroke-linecap="round"/>
+      <path d="M61 174Q99 207 135 175" stroke="currentColor" stroke-width="4" fill="none"/>
+      <g fill="#fff" opacity=".6"><circle cx="67" cy="160" r="2"/><circle cx="126" cy="137" r="3"/><circle cx="133" cy="158" r="2"/></g>
+      <path d="M43 131L100 163L157 131" fill="none" stroke="url(#gold)" stroke-width="3"/>
+      <path d="M100 119L127 150L100 181L73 150Z" fill="#12202a" stroke="url(#gold)" stroke-width="4"/>
+      <use href="#star" x="49" y="119"/><use href="#star" x="126" y="68"/>
+    </g>
+  </defs>
+  <rect width="200" height="250" fill="url(#sky)"/>
+  <g stroke="#cbaf71" opacity=".48" fill="none">
+    <circle cx="100" cy="126" r="84"/><circle cx="100" cy="126" r="79"/>
+    <path d="M100 21L178 126L100 231L22 126Z"/>
+  </g>
+  <use href="#star" x="100" y="21"/><use href="#star" x="100" y="231"/>
+  <g class="item" id="life" color="#ff4566">
+    <use href="#flask"/>
+    <path d="M100 164C70 143 94 132 100 144C106 132 130 143 100 164" fill="currentColor"/>
+  </g>
+  <g class="item" id="mana" color="#45b9ff">
+    <use href="#flask"/>
+    <path d="M100 129L105 145L116 150L105 155L100 171L95 155L84 150L95 145Z" fill="currentColor"/>
+  </g>
+  <g class="item" id="stamina" color="#ffc031">
+    <use href="#flask"/>
+    <path d="M108 131L87 153H98L92 170L113 147H102Z" fill="currentColor"/>
+  </g>
+  <g class="item" id="antidote" color="#50efaf">
+    <use href="#flask"/>
+    <path d="M89 159Q80 140 111 138Q112 163 93 161L106 144Z" fill="currentColor"/>
+  </g>
+  <g class="item" id="wound">
+    <path d="M51 99H149V114Q165 120 165 137V175Q165 200 100 200T35 175V137Q35 120 51 114Z" fill="#cab796" stroke="#f4ddad" stroke-width="2"/>
+    <path d="M35 135Q100 157 165 135V175Q100 199 35 175Z" fill="#6b375d"/>
+    <path d="M51 99H149V114Q165 120 165 137V175Q165 200 100 200T35 175V137Q35 120 51 114Z" fill="url(#glass)"/>
+    <path d="M43 88H157V110Q100 127 43 110Z" fill="url(#gold)"/>
+    <ellipse cx="100" cy="88" rx="57" ry="11" fill="#77452f" stroke="#ffde9d" stroke-width="3"/>
+    <path d="M100 119L133 156L100 193L67 156Z" fill="#291f33" stroke="url(#gold)" stroke-width="4"/>
+    <path d="M83 156H117M100 139V173" stroke="#ffe6a3" stroke-width="10"/>
+    <use href="#star" x="46" y="92"/><use href="#star" x="150" y="177"/>
+  </g>
+</svg>

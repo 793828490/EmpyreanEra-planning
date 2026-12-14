@@ -2,12 +2,15 @@
 
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from filecmp import cmp
 from functools import partial
 from pathlib import Path
 import re
+from shutil import rmtree
 import subprocess
-from tempfile import mkdtemp, TemporaryDirectory
+from tempfile import mkdtemp
+from uuid import uuid4
 
 from PIL import Image
 
@@ -16,8 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]  # 网站根目录。
 SOURCE = Path("参考资料/素材/标准化角色素材")  # 标准化 PNG 的唯一维护入口。
 WEBSITE = Path("assets/character-references")  # 官网立绘与索引的发布位置。
 CATALOG = Path(__file__).with_name("character-catalog.mjs")  # 官网与打包共用的索引生成器。
-CANVAS = (1024, 1792)  # 全身立绘画布，复制时不改变大小。
+CANVAS = (1080, 1440)  # 全身立绘画布，复制时不改变大小。
 THUMBNAIL = (320, 400)  # 等比缩小后缩略图的最大宽和高。
+CARD_RATIO = 4 / 5.5  # 与 styles.css 中的 .species-card__image.is-portrait 一致。
 PICTURE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"}  # 可识别的图片扩展名。
 
 
@@ -52,21 +56,43 @@ def read_poses(directory):
     return pictures
 
 
+def read_portrait(path):
+    """核对源文件规格，避免解码时隐式转换位深或丢失透明度。"""
+    with path.open("rb") as png:
+        # PNG 的 IHDR 记录位深和颜色类型。Pillow 解码后无法区分 8 位和 16 位 RGBA。
+        rgba8 = png.read(26)[24:26] == b"\x08\x06"
+        png.seek(0)
+        with Image.open(png) as original:
+            if not rgba8 or original.format != "PNG" or original.size != CANVAS or original.is_animated:
+                raise ValueError(f"全身立绘需要单帧 {CANVAS[0]} × {CANVAS[1]} 的 8 位 RGBA PNG {path}")
+            image = original.copy()
+
+    min_alpha, max_alpha = image.getchannel("A").getextrema()
+    if min_alpha != 0 or max_alpha == 0:
+        raise ValueError(f"全身立绘需要可见人物和透明背景 {path}")
+    return image
+
+
+def make_thumbnail(image):
+    """以画布中线为准，只去除两侧等宽的全透明区域，保留头顶和脚底的定位。"""
+    left, _, right, _ = image.getchannel("A").getbbox()
+    margin = max(0, round((image.width - image.height * CARD_RATIO) / 2))
+    trim = min(margin, left, image.width - right)
+    thumb = image.crop((trim, 0, image.width - trim, image.height))
+    thumb.thumbnail(THUMBNAIL, Image.Resampling.LANCZOS)
+    return thumb
+
+
 def encode_pose(path, *, source, website):
     """以 source 下的 path 为原图，在 website 下写入同路径的 WebP 与等比缩略图。"""
-    with Image.open(source / path) as original:
-        if original.format != "PNG" or original.size != CANVAS or getattr(original, "is_animated", False):
-            raise ValueError(f"全身立绘需要单帧 1024 × 1792 PNG {path}")
-        image = original.convert("RGBA")
+    image = read_portrait(source / path)
 
     name = path.with_suffix(".webp")
-    for folder in ("images", "thumbs"):
+    for folder, output in (("images", image), ("thumbs", make_thumbnail(image))):
         destination = website / folder / name
         destination.parent.mkdir(parents=True, exist_ok=True)
-        if folder == "thumbs":
-            image.thumbnail(THUMBNAIL, Image.Resampling.LANCZOS)
         # 保留包括透明边缘在内的所有像素，只为缩略图调整尺寸。
-        image.save(destination, lossless=True, exact=True, method=3)
+        output.save(destination, lossless=True, exact=True, method=3)
 
 
 def same_assets(old, new):
@@ -87,8 +113,11 @@ def sync(root):
     if scratch.resolve() != scratch or website.resolve() != website:
         raise ValueError("官网资源目录和临时目录必须位于项目内的指定位置。")
 
-    with TemporaryDirectory(prefix="character-portraits-", dir=scratch) as temporary:
-        staged_root = Path(temporary)
+    # Windows 会在移动目录后保留 TemporaryDirectory 的私有权限。让发布资源继承项目权限。
+    with ExitStack() as cleanup:
+        staged_root = scratch / f"character-portraits-{uuid4().hex}"
+        staged_root.mkdir()
+        cleanup.callback(rmtree, staged_root)
         staged = staged_root / WEBSITE
         with ThreadPoolExecutor(max_workers=6) as pool:
             list(pool.map(partial(encode_pose, source=source, website=staged), pictures))

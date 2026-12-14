@@ -1186,8 +1186,8 @@ class AtlasGallery {
       ? [...new Set([entry.race, entry.subtype])]
       : [entry.type, entry.race].filter(Boolean)).join(" · ");
     this.renderProfile(entry);
-    this.wardrobe.hidden = !entry.skins;
-    this.skinList.replaceChildren(...Array.from(entry.skins ?? [], ([skin, pictures]) => {
+    this.wardrobe.hidden = !entry.skins || entry.skins.size < 2;
+    this.skinList.replaceChildren(...Array.from(this.wardrobe.hidden ? [] : entry.skins, ([skin, pictures]) => {
       const button = atlasElement("button", "", "atlas-skin");
       const image = atlasElement("img");
       const title = "皮肤 " + skin.slice(4);
@@ -1237,8 +1237,8 @@ class AtlasGallery {
   renderPictures(pictures, skinTitle = "") {
     this.pictures = pictures;
     this.pictureIndex = 0;
-    // 单图皮肤也保留缩略图和翻图栏，使切换皮肤时浏览区等高。
-    const showPictureList = pictures.length > 1 || (Boolean(skinTitle) && pictures.length === 1);
+    // 只有一张立绘时省去重复的缩略图。可换装的角色保留翻图栏，切换皮肤时浏览区等高。
+    const showPictureList = pictures.length > 1 || (!this.wardrobe.hidden && pictures.length === 1);
     this.dialog.querySelector(".atlas-media__skin").textContent = skinTitle;
     this.dialog.querySelector(".atlas-media__skin").hidden = !skinTitle;
     // 用缩略图提供选图入口，只为当前选择加载大图。
@@ -1397,11 +1397,72 @@ class AtlasGallery {
   }
 }
 
+// 药效表的列头直接打开对应图鉴，保留当前系统章节的阅读位置。
+function renderMedicineTable(gallery) {
+  const table = document.querySelector(".medicine-table");
+  for (const medicine of medicines) {
+    const heading = atlasElement("th");
+    heading.scope = "col";
+    const button = atlasElement("button");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    const image = atlasElement("img");
+    image.src = medicine.pictures[0].src;
+    image.alt = "";
+    button.append(image, atlasElement("span", medicine.name));
+    button.addEventListener("click", () => gallery.openRecord(medicine.name, button));
+    heading.append(button);
+    table.tHead.rows[0].append(heading);
+  }
+  const tones = document.querySelectorAll("#quality-ranks .quality-scale li");
+  medicineGrades.forEach((grade, i) => {
+    const row = table.tBodies[0].insertRow();
+    const heading = atlasElement("th", grade);
+    heading.scope = "row";
+    heading.dataset.tone = tones[i].dataset.tone;
+    row.append(heading);
+    for (const medicine of medicines) row.insertCell().textContent = medicine.rates[i] + "%";
+  });
+}
+
+function bindDamagePreview() {
+  const attack = document.getElementById("attack-total");
+  const defense = document.getElementById("defense-total");
+  const result = document.getElementById("damage-results");
+  const format = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+  function update() {
+    const a = attack.valueAsNumber;
+    const d = defense.valueAsNumber;
+    const sum = a + d;
+    if (!Number.isFinite(sum) || a < 0 || d < 0) {
+      result.textContent = "请输入两个非负数。";
+      return;
+    }
+    if (sum === 0) {
+      result.textContent = "伤害 0，装备性能消耗待定。";
+      return;
+    }
+    const damage = a * (2 * (a / sum));
+    const weapon = 100 * Math.pow(1 - a / sum, 1.5);
+    const armor = 100 * Math.pow(1 - d / sum, 1.5);
+    result.replaceChildren(
+      atlasElement("span", "伤害 " + format.format(damage)),
+      atlasElement("span", "武器消耗 " + format.format(weapon) + "%"),
+      atlasElement("span", "每件防具消耗 " + format.format(armor) + "%"),
+    );
+  }
+  attack.addEventListener("input", update);
+  defense.addEventListener("input", update);
+  update();
+}
+
 // 先建立图鉴索引，地图和设定再绑定各自的入口。
 const atlasGallery = new AtlasGallery(window.empyreanAtlasData.groups, window.empyreanCharacterCatalog,
   window.empyreanAtlasData.world.loreSections);
 new WorldMap(window.empyreanAtlasData.world.maps, window.JOURNEY_ATLAS);
 new EmpyreanAtlas(window.empyreanAtlasData.world, atlasGallery, window.JOURNEY_ATLAS);
+renderMedicineTable(atlasGallery);
+bindDamagePreview();
 // 规则正文填充完毕后再定位栏目锚点，避免前文增高将目标章节推到屏幕外。
 new LibraryNavigation();
 new WorldSectionNavigation();

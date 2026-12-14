@@ -1,3 +1,28 @@
+// 图鉴详情和系统策划的药效表共用同一组品质数据。
+const medicineGrades = ["白", "绿", "蓝", "紫", "橙", "红", "暗金"];
+const resourceRates = [10, 15, 20, 25, 30, 45, 60];
+const treatmentRates = [40, 45, 50, 55, 65, 80, 98];
+const medicines = [
+  { name: "生命恢复药水", icon: "life", resource: "生命力", rates: [10, 15, 20, 35, 50, 70, 90] },
+  { name: "魔素恢复药水", icon: "mana", resource: "魔素", rates: resourceRates },
+  { name: "体能补充药水", icon: "stamina", resource: "体能", rates: resourceRates },
+  { name: "解毒药水", icon: "antidote", status: "中毒", rates: treatmentRates },
+  { name: "创伤药", icon: "wound", status: "流血", rates: treatmentRates },
+].map(({ name, icon, resource, status, rates }) => ({
+  name, rates,
+  pictures: [{ src: "./assets/medicines.svg#" + icon, label: "道具图标" }],
+  role: resource
+    ? `补充${resource}。同品质的药水，产地不同，基础恢复量也可能不同。`
+    : `缩短本次${status}的剩余时间，同时按相同比例降低后续每次${status}伤害。`,
+  facts: [
+    ["使用条件", status ? `处于${status}状态且未濒死。` : "未处于濒死状态。"],
+    resource
+      ? ["恢复量", `基础值 + ${resource}上限 × 品质比例。基础值主要取决于产地。`]
+      : ["有效期", `至本次${status}解除。再次${status}时不继承药效。`],
+    [resource ? "恢复比例" : "缩短与减伤", medicineGrades.map((grade, i) => grade + " " + rates[i] + "%").join("、")],
+  ],
+}));
+
 // 世界观与种族数据，供本地打开和站点访问共用。
 window.empyreanAtlasData = {
   // 图鉴类别供筛选使用，混合分组的个别条目可声明自己的 type。
@@ -381,7 +406,8 @@ window.empyreanAtlasData = {
           "alt": "背面有青蓝发光弧纹的靛色鳐鱼在水下珊瑚礁上方游动。"
         }
       ]
-    }
+    },
+    { "title": "恢复与治疗药品", "type": "道具", "entries": medicines }
   ],
   "world": {
     "title": "晴空纪世界总览",
@@ -691,12 +717,20 @@ window.empyreanAtlasData = {
         "description": "同一时刻，一地晴空万里，另一地可能已有云团聚集。云团随时间移动、扩大或缩小，也能发展成雨云，沿途的天气随云图变化而平滑过渡。"
       },
       {
-        "title": "攻击力与攻击性能",
-        "description": "角色自身具有攻击力，武器也有固有的攻击力。攻击性能只属于武器。每次攻击都会消耗这件武器的攻击性能，使它能发挥的攻击力降低。装备维护后，攻击性能恢复至 100%。"
+        "title": "各国的制药业",
+        "description": "从冒险者的行囊到军队的补给车，都少不了恢复药水。许多国家各自研制药水，卖给冒险者和军队。有些国家甚至将药水研发作为支柱产业。即使两国交恶，仍有地下商人冒险越境，走私少量药水。"
       },
       {
-        "title": "防御力与防御性能",
-        "description": "角色自身具有防御力，防具也有固有的防御力。防御性能只属于防具。每次受击都会消耗这件防具的防御性能，使它能发挥的防御力降低。装备维护后，防御性能恢复至 100%。"
+        "title": "药水的产地与品质",
+        "description": "挑选恢复药水时，冒险者既看品质，也问产地。品质决定按上限恢复的比例，产地主要影响基础恢复量。生命恢复药水、魔素恢复药水和体能补充药水都不能在濒死时使用。"
+      },
+      {
+        "title": "毒抗性与再生力",
+        "description": "每个单位天生都有一定的毒抗性和再生力。毒抗性越高，中毒越轻、持续越短。再生力对流血有同样的作用，还影响生命力、魔素和体能每秒的恢复。未濒死时，中毒者可用解毒药水，流血者可用创伤药。"
+      },
+      {
+        "title": "装备性能与维护",
+        "description": "一件装备提供的攻击力和防御力受同一项装备性能影响。主动技能每直接结算一次伤害，施放技能的武器和对方各件防具都会损耗。中毒、流血等持续伤害不消耗性能。维护可将装备性能恢复至 100%。"
       }
     ],
     // 世界设定的职业页记录自由公会的认定依据和种族天赋实例。

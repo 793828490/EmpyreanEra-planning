@@ -10,6 +10,7 @@
 
 - 世界背景、地域和种族规则收录在 `data.js` 的 `world` 中。国家与城镇说明分别收录在 `world.realmProfiles` 和 `world.siteProfiles`，以地图中的国家编号和据点 ID 对应。名录和地图共用据点，点击名录中的地名可打开大图定位。独立据点用 `realm: 0`，归属待定用 `realm: null`。
 - 图鉴的资料条目编入 `data.js` 的 `groups`，用 `type` 标明「魔物」「人物」或「道具」。条目可通过 `pictures` 收录设定附图，通过 `facts` 填写自定义字段。角色立绘按下方目录规则管理。
+- 药品图鉴和系统策划的 `#medicines` 对照表共用 `data.js` 中的 `medicines`，药效按白、绿、蓝、紫、橙、红、暗金排列。属性、装备性能和伤害结算分别见 `index.html` 的 `#status-effects`、`#equipment-performance`、`#damage-resolution`，修改伤害或消耗公式时同步核对 `app.js` 的 `bindDamagePreview`。
 - 地图图件放在 `assets/map/`，对应专题和原图尺寸填写在 `world.maps`。网页缩览与大图共用百分比坐标和建筑贴纸。
 - 邦域行旅图的疆域、聚落和陆路共用 `assets/map/atlas.json`。坐标参照 1344 × 889 的手标稿，相邻国家反向复用同一串界线节点。道路两端引用聚落或路口的 ID，中间拐点写在 `via`。修改后，用装有 Pillow 和中文字体的 Python 3.10 或更新版本运行 `python scripts/render-atlas.py`，同步生成邦域行旅图和网页坐标数据 `assets/map/journey-atlas.js`。
 - 信仰与机构、企划、系统策划方案和技术方案可以在 `index.html` 的相应栏目中补充。种族好感度、魔物进阶、恶魔召唤、魔王身份和族内品质条目由 `world.loreSections` 维护，通过 `systemChapter` 关联对应章节。特技和魔王种的内部判定收录在 `world.hiddenRules`。公会职称、任务难度与七档品质色的对照表在 `index.html` 的 `#quality-ranks` 中。
