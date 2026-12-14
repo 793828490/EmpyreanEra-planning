@@ -284,14 +284,24 @@ window.JOURNEY_ATLAS = {
       "y": 39.103
     },
     {
-      "id": "shoulder",
-      "name": "卢森堡",
+      "id": "duskbell",
+      "name": "暮钟堡",
       "kind": "fort",
       "realm": 0,
-      "people": "巨人",
-      "location": "苍冕山脉东麓碎石坡",
+      "people": "吸血鬼",
+      "location": "苍冕山脉东麓的永暮尖崖，唤风古道从崖东绕过",
       "x": 70.5324,
       "y": 28.6238
+    },
+    {
+      "id": "sunwatch",
+      "name": "巡日台",
+      "kind": "watchtower",
+      "realm": 0,
+      "people": "羽人",
+      "location": "苍冕山脉东段的雪峰之巅，可从暮钟堡沿隐秘荒路登顶",
+      "x": 66.401,
+      "y": 22.5287
     },
     {
       "id": "ember",
@@ -302,6 +312,26 @@ window.JOURNEY_ATLAS = {
       "location": "赤炉大火山西南的温热岩坡",
       "x": 85.7046,
       "y": 57.8158
+    },
+    {
+      "id": "forge",
+      "name": "赤钻工坊",
+      "kind": "workshop",
+      "realm": 0,
+      "people": "侏儒",
+      "location": "赤炉温坡的岩洞，沿小路向西可到赤炉镇",
+      "x": 90.762,
+      "y": 57.3881
+    },
+    {
+      "id": "fishing",
+      "name": "风冕岬渔村",
+      "kind": "village",
+      "realm": null,
+      "people": "人类渔户",
+      "location": "晨风丘陵东南岸的风冕岬一带，标示渔村分布，具体村名和归属待定",
+      "x": 86.2745,
+      "y": 32.6871
     },
     {
       "id": "bay",
@@ -379,7 +409,7 @@ window.JOURNEY_ATLAS = {
       "kind": "tribe",
       "realm": 0,
       "people": "鲛人与人鱼",
-      "location": "传说之岛上的水族据点，鲛人与人鱼共治",
+      "location": "传说之岛上的海族据点，鲛人与人鱼共治",
       "x": 85.7046,
       "y": 82.196
     },

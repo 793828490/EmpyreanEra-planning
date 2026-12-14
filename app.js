@@ -1,6 +1,6 @@
 "use strict";
 
-// 三个资料栏目共用浏览器地址，世界页内的小节保留各自的锚点。
+// 各资料栏目共用浏览器地址，栏目内的小节保留各自的锚点。
 class LibraryNavigation {
   /** @type {NodeListOf<HTMLElement>} 可独立显示的一级栏目。 */
   pages = document.querySelectorAll("[data-library-page]");
@@ -15,7 +15,7 @@ class LibraryNavigation {
 
   /** 显示地址所指小节的所属栏目，直接访问首页时默认显示世界。 */
   showCurrentPage() {
-    // 深链接可以指向栏目本身，也可以指向世界页内的地图或图鉴。
+    // 深链接可直达栏目、世界分区或方案中的具体章节。
     const target = document.getElementById(window.location.hash.slice(1));
     // 没有栏目锚点时使用首页的世界栏目。
     const current = target?.closest("[data-library-page]") ?? this.pages[0];
@@ -385,17 +385,20 @@ class WorldMap {
   activeMap;
   /** @type {Map<number, string>} 国家编号对应的首府称谓，和国家据点名录共用地图数据。 */
   capitalTitles;
-  /** @type {HTMLButtonElement|null} 最近触碰并展开名称的据点贴纸。 */
+  /** @type {HTMLButtonElement|null} 通过触屏或城镇名录展开名称的据点贴纸。 */
   tappedSticker = null;
   /** @type {Record<string, number>} 通用建筑和专属据点贴纸在雪碧图中的列号，从零开始。 */
   stickerColumns = {
     capital: 0, town: 1, village: 2, fort: 3, port: 4, camp: 5, tribe: 6,
-    "forest-city": 7, "harbor-city": 8, "demon-caverns": 9, "tidal-ruins": 10, "wind-nests": 11
+    "forest-city": 7, "harbor-city": 8, "demon-caverns": 9, "tidal-ruins": 10, "wind-nests": 11,
+    // 东麓古堡、羽人哨台、岩洞工坊与海岬渔村在图集末尾各占一格。
+    "bell-castle": 12, watchtower: 13, workshop: 14, "fishing-huts": 15
   };
   /** @type {Record<string, string>} 以据点编号指定专属建筑图案，级别仍由据点类型决定。 */
   siteBuildings = {
     crown: "forest-city", anvil: "fort", sail: "harbor-city", sandfort: "fort",
-    horn: "demon-caverns", tide: "tidal-ruins", nest: "wind-nests"
+    horn: "demon-caverns", tide: "tidal-ruins", nest: "wind-nests",
+    duskbell: "bell-castle", fishing: "fishing-huts"
   };
 
   /**
@@ -439,19 +442,34 @@ class WorldMap {
         // 保留浏览器打开原图的快捷操作。
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        this.drawCanvas(this.full, this.activeMap, atlas.sites);
-        this.viewerKey.hidden = !this.activeMap.showSettlements;
-        link.focus({ preventScroll: true });
-        this.viewer.showModal();
+        // 缩览入口打开当前专题，保留返回时的原阅读位置。
+        this.openViewer(this.activeMap, atlas.sites, link);
       });
     }
     this.viewer.addEventListener("click", (event) => {
       // 仅大图四周的留白用于关闭，图内的建筑可独立操作。
       if (event.target === this.stage || event.target === this.viewer) this.viewer.close();
     });
+    // 从名录打开时保留定位，读者在大图内主动移向其他建筑后交还悬停控制。
+    this.full.addEventListener("pointerover", (event) => {
+      if (this.tappedSticker && event.pointerType === "mouse" && this.viewer.contains(event.relatedTarget)
+          && event.target.closest(".map-sticker")) this.setTappedSticker(null);
+    });
+    // 键盘切换到建筑时，只展示当前焦点对应的名称。
+    this.full.addEventListener("focusin", (event) => {
+      if (event.target.matches(".map-sticker:focus-visible")) this.setTappedSticker(null);
+    });
 
-    // 通过一个点击监听兼顾缩览和大图，触屏点击空白处时收起上一个名称。
+    // 名录只定位到带建筑的专题，不改变读者原先选中的缩览图。
+    const journeyMap = maps.find((map) => map.showSettlements);
+    // 复用地图的点击委托，名录无需为每个据点分别添加监听。
     document.addEventListener("click", (event) => {
+      // 名录按钮携带地图编号，大图打开后直接标出对应建筑。
+      const locator = event.target.closest("[data-locate-site]");
+      if (locator) {
+        this.openViewer(journeyMap, atlas.sites, locator, locator.dataset.locateSite);
+        return;
+      }
       const sticker = event.target.closest(".map-sticker");
       // 旧版触屏浏览器的点击事件没有 pointerType，按输入设备能力判定。
       const tapped = sticker && event.detail > 0 && (event.pointerType
@@ -461,6 +479,26 @@ class WorldMap {
       this.setTappedSticker(next);
     });
     this.viewer.addEventListener("close", () => this.setTappedSticker(null));
+  }
+
+  /**
+   * 打开专题大图，从城镇名录进入时同时点亮目标建筑与地名。
+   * @param {object} map 要在大图中显示的专题。
+   * @param {object[]} sites 与缩览共用的据点坐标。
+   * @param {HTMLElement} trigger 关闭大图后恢复焦点的入口。
+   * @param {string} [siteId] 名录选中的据点编号，普通看图时省略。
+   */
+  openViewer(map, sites, trigger, siteId) {
+    this.drawCanvas(this.full, map, sites);
+    this.viewerKey.hidden = !map.showSettlements;
+    this.viewer.querySelector(".map-viewer__return").textContent = siteId ? "返回名录" : "返回地图";
+    trigger.focus({ preventScroll: true });
+    this.viewer.showModal();
+    if (siteId) {
+      // 只查找大图里的同编号贴纸，避免误选缩览中的建筑。
+      const target = this.full.querySelector(`[data-site="${CSS.escape(siteId)}"]`);
+      this.setTappedSticker(target);
+    }
   }
 
   /**
@@ -520,7 +558,7 @@ class WorldMap {
 
   /**
    * 构建据点贴纸，使鼠标、键盘和触屏都可查看名称及首府称谓。
-   * @param {{id:string,name:string,kind:string,realm:number,x:number,y:number}} site 据点名称、级别、所属国家和相对坐标。
+   * @param {{id:string,name:string,kind:string,realm:number|null,x:number,y:number}} site 据点名称、级别、所属国家和相对坐标，归属待定时国家编号为空。
    * @returns {HTMLButtonElement} 以建筑底部为坐标锚点的贴纸。
    */
   drawSticker(site) {
@@ -533,8 +571,10 @@ class WorldMap {
     sticker.style.left = site.x + "%";
     sticker.style.top = site.y + "%";
     sticker.dataset.kind = site.kind;
+    // 名录按唯一编号定位，地名调整后仍能找到原据点。
+    sticker.dataset.site = site.id;
     // 靠近图边的名称向图内展开，避免提示被边框挡住。
-    if (site.x > 88) sticker.dataset.align = "end";
+    if (site.x > 85) sticker.dataset.align = "end";
     if (site.x < 12) sticker.dataset.align = "start";
     if (site.y < 13) sticker.dataset.side = "below";
     // 专属图案按据点编号选取，普通据点直接使用对应类型的建筑。
@@ -549,7 +589,7 @@ class WorldMap {
   }
 
   /**
-   * 同步触屏选中的据点名称，并收起原先选中的名称。
+   * 同步触屏或名录选中的据点名称，并收起原先选中的名称。
    * @param {HTMLButtonElement|null} sticker 新选中的贴纸，空值表示收起。
    */
   setTappedSticker(sticker) {
@@ -575,7 +615,10 @@ class EmpyreanAtlas {
   /** @type {Array<{panel: HTMLDetailsElement, rows: Array<{node: HTMLElement, terms: string}>, openBeforeSearch: boolean|null}>} 文字条目的搜索索引及分组展开状态。 */
   loreGroups = [];
   /** @type {Record<string, string>} 据点类型在档案中使用的通用中文名称。 */
-  siteKindNames = { capital: "首府", town: "城镇", village: "村落", fort: "堡垒", port: "港口", camp: "营地或驿站", tribe: "部落驻地" };
+  siteKindNames = {
+    capital: "首府", town: "城镇", village: "村落", fort: "堡垒", port: "港口", camp: "营地或驿站",
+    tribe: "部落驻地", watchtower: "哨台", workshop: "工坊"
+  };
 
   /**
    * 挂载世界设定和种族规则，绑定设定区交互。
@@ -601,6 +644,8 @@ class EmpyreanAtlas {
 
   /** 绑定设定标签的点击、方向键和已有的深链接。 */
   bindSettingTabs() {
+    // 各分类共用的「世界设定」章首，滚动时沿用其吸顶栏间距。
+    const settingSection = document.getElementById("world-background");
     // 从书签进入或使用前进后退时，先让目标分区参与布局。
     const revealHash = () => {
       const panelId = window.location.hash.slice(1);
@@ -617,6 +662,8 @@ class EmpyreanAtlas {
       tab.addEventListener("click", () => {
         this.selectSetting(tab);
         window.history.replaceState(window.history.state, "", "#" + tab.getAttribute("aria-controls"));
+        // 切换到较短的分类时，立即回到章首，避免沿用原阅读位置而落入图鉴。
+        settingSection.scrollIntoView({ behavior: "instant", block: "start" });
       });
       tab.addEventListener("keydown", (event) => {
         // 方向键循环浏览小标签，首尾键直接跳到两端。
@@ -630,7 +677,8 @@ class EmpyreanAtlas {
         event.preventDefault();
         const destination = this.settingTabs[selected];
         destination.click();
-        destination.focus();
+        // 键盘切换时只转移焦点，避免浏览器再次滚动遮住章首。
+        destination.focus({ preventScroll: true });
       });
     }
     revealHash();
@@ -651,7 +699,7 @@ class EmpyreanAtlas {
     }
   }
 
-  /** 填充世界背景、基本法则与地域图鉴入口。 */
+  /** 填充世界背景、各类规则与地域图鉴入口。 */
   drawWorld() {
     const world = this.world;
     document.querySelector("#world-summary").replaceChildren(atlasElement("p", world.intro));
@@ -684,23 +732,35 @@ class EmpyreanAtlas {
     });
     document.querySelector("#regions-list").replaceChildren(...regions);
 
-    const rules = world.rules.map((rule) => {
+    // 基本法则、职业和隐性设定沿用同一套规则卡片。
+    this.drawRuleCards("rules-list", world.rules);
+    this.drawRuleCards("profession-list", world.professionRules);
+    this.drawRuleCards("hidden-rule-list", world.hiddenRules);
+  }
+
+  /**
+   * 按数据中的顺序展示同一分区的规则卡片。
+   * @param {string} listId 卡片容器的元素 ID。
+   * @param {Array<{title: string, description: string}>} rules 分区内的规则标题和正文。
+   */
+  drawRuleCards(listId, rules) {
+    const cards = rules.map((rule) => {
       const card = atlasElement("article", "", "rule-card");
       card.append(atlasElement("h4", rule.title), atlasElement("p", rule.description));
       return card;
     });
-    document.querySelector("#rules-list").replaceChildren(...rules);
+    document.getElementById(listId).replaceChildren(...cards);
   }
 
   /**
-   * 展示各国及其辖下城镇、国界外据点和地图点位待补的聚落。
+   * 按地图归属展示各国城镇、独立据点和归属待定的聚落。
    * @param {object} atlas 邦域行旅图中的国家列表及完整据点名录。
    */
   drawSettlementDirectory(atlas) {
     const directory = document.querySelector("#settlement-directory");
-    // 一次归并各国据点，编号 0 代表各自管理的独立驻地。
+    // 归属待定的聚落暂列于其他据点，不为其指定国家。
     const sitesByRealm = new Map([[0, []], ...atlas.realms.map((realm) => [realm.id, []])]);
-    for (const site of atlas.sites) sitesByRealm.get(site.realm).push(site);
+    for (const site of atlas.sites) sitesByRealm.get(site.realm ?? 0).push(site);
 
     const countries = atlasElement("div", "", "settings-directory");
     for (const realm of atlas.realms) {
@@ -717,22 +777,16 @@ class EmpyreanAtlas {
       atlasElement("p", "国界以外，独立港镇自理商事，部落各守水源与猎场。商队离开各国巡防的路段后，往往要另雇护卫或请当地人带路。", "settlement-summary"),
       this.drawSettlementEntries(sitesByRealm.get(0))
     );
-    const other = atlasElement("details", "", "archive-fold settlement-realm");
-    other.append(
-      atlasElement("summary", "地图点位待补的聚落"),
-      this.drawSettlementEntries(this.world.unmappedSites)
-    );
     directory.append(
       atlasElement("h4", "九国疆域与城镇", "settlement-heading"),
       countries,
-      atlasElement("h4", "国界之外与补充资料", "settlement-heading"),
-      independent,
-      other
+      atlasElement("h4", "其他聚落与据点", "settlement-heading"),
+      independent
     );
   }
 
   /**
-   * 将据点逐条列出，图上已有点位的名称和族群直接沿用地图资料。
+   * 按地图编号生成可定位的据点名录，名称、级别和族群沿用地图资料。
    * @param {object[]} sites 某个国家或独立分类下的据点。
    * @param {string} capitalTitle 当地首府的特别称谓，例如圣都或议都。
    * @returns {HTMLDListElement} 当前分组的据点说明。
@@ -740,22 +794,29 @@ class EmpyreanAtlas {
   drawSettlementEntries(sites, capitalTitle = "首府") {
     const entries = atlasElement("dl", "", "lore-definitions settlement-entries");
     for (const site of sites) {
+      // 每条记录分别展示定位入口、据点类型、居民和地方说明。
       const row = atlasElement("div");
-      const term = atlasElement("dt", site.name);
-      if (site.kind) {
-        const role = site.kind === "capital" ? capitalTitle : this.siteKindNames[site.kind];
-        term.append(atlasElement("small", role + " · " + site.people));
-      }
-      const description = site.id ? this.world.siteProfiles[site.id] : site.description;
-      row.append(term, atlasElement("dd", description));
+      // 据点名称与副标题组合为定义列表中的术语。
+      const term = atlasElement("dt");
+      // 按钮与大图贴纸使用同一编号，支持键盘、鼠标和触屏定位。
+      const locator = atlasElement("button", site.name, "settlement-locator");
+      locator.type = "button";
+      locator.dataset.locateSite = site.id;
+      locator.setAttribute("aria-haspopup", "dialog");
+      locator.setAttribute("aria-controls", "map-viewer");
+      locator.setAttribute("aria-label", site.name + "，在邦域行旅图中定位");
+      // 都城保留各国专用头衔，其余据点直接显示建筑类型。
+      const role = site.kind === "capital" ? capitalTitle : this.siteKindNames[site.kind];
+      term.append(locator, atlasElement("small", role + " · " + site.people));
+      row.append(term, atlasElement("dd", this.world.siteProfiles[site.id]));
       entries.append(row);
     }
     return entries;
   }
 
   /**
-   * 按主题生成可展开的文字设定，保存正文与名称供搜索。
-   * @param {Array<{title: string, entries: Array<{title: string, description: string}>}>} sections 按阅读顺序排列的设定分组。
+   * 生成可检索的种族设定，并将共用条目同步到对应的系统方案章节。
+   * @param {Array<{title: string, systemChapter?: string, entries: Array<{title: string, description: string}>}>} sections 按阅读顺序排列的设定分组，systemChapter 为关联的系统章节 ID。
    */
   drawLore(sections) {
     // 文字设定目录，分组只在页面初始化时创建。
@@ -775,6 +836,10 @@ class EmpyreanAtlas {
       });
       panel.append(atlasElement("summary", section.title), definitions);
       list.append(panel);
+      // 检索仅控制种族页的条目显隐，系统方案保留一份完整的定义列表。
+      if (section.systemChapter) {
+        document.getElementById(section.systemChapter).append(definitions.cloneNode(true));
+      }
       this.loreGroups.push({ panel, rows, openBeforeSearch: null });
     }
   }
@@ -843,7 +908,7 @@ class AtlasGallery {
   pictures = [];
   /** @type {HTMLInputElement} 图鉴独立的搜索框。 */
   search = document.getElementById("species-search");
-  /** @type {HTMLElement} 全部、怪物、人物和道具按钮的容器。 */
+  /** @type {HTMLElement} 全部、魔物、人物和道具按钮的容器。 */
   filters = document.getElementById("group-filters");
   /** @type {HTMLElement} 立绘与设定资料的视图切换按钮组。 */
   modes = document.getElementById("atlas-mode");
@@ -1332,10 +1397,11 @@ class AtlasGallery {
   }
 }
 
-new LibraryNavigation();
 // 先建立图鉴索引，地图和设定再绑定各自的入口。
 const atlasGallery = new AtlasGallery(window.empyreanAtlasData.groups, window.empyreanCharacterCatalog,
   window.empyreanAtlasData.world.loreSections);
 new WorldMap(window.empyreanAtlasData.world.maps, window.JOURNEY_ATLAS);
 new EmpyreanAtlas(window.empyreanAtlasData.world, atlasGallery, window.JOURNEY_ATLAS);
+// 规则正文填充完毕后再定位栏目锚点，避免前文增高将目标章节推到屏幕外。
+new LibraryNavigation();
 new WorldSectionNavigation();

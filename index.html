@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="《晴空纪》项目资料库，收录世界设定、企划与系统策划方案。">
+  <meta name="description" content="《晴空纪》项目资料库，收录世界设定、企划、系统策划方案与技术方案。">
   <meta name="theme-color" content="#0b151e">
   <title>世界｜晴空纪资料库</title>
   <link rel="stylesheet" href="./styles.css">
@@ -21,6 +21,7 @@
         <a href="#world" aria-current="page">世界</a>
         <a href="#planning">企划</a>
         <a href="#systems">系统策划方案</a>
+        <a href="#technology">技术方案</a>
       </nav>
     </div>
   </header>
@@ -79,10 +80,16 @@
               <button id="regions-tab" role="tab" type="button" aria-controls="regions" aria-selected="false" tabindex="-1">地域</button>
               <button id="institutions-tab" role="tab" type="button" aria-controls="institutions" aria-selected="false" tabindex="-1">国家与城镇</button>
               <button id="lore-tab" role="tab" type="button" aria-controls="species-lore" aria-selected="false" tabindex="-1">种族</button>
+              <button id="professions-tab" role="tab" type="button" aria-controls="professions" aria-selected="false" tabindex="-1">职业</button>
+              <button id="hidden-settings-tab" role="tab" type="button" aria-controls="hidden-settings" aria-selected="false" tabindex="-1">隐性设定</button>
             </div>
             <section id="world-rules" class="settings-panel" role="tabpanel" aria-labelledby="rules-tab" tabindex="0">
               <h3 id="rules-title">世界的基本法则</h3>
               <div id="rules-list" class="rule-list"></div>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#weather-rendering">查看云图与昼夜的技术方案</a>
+                <a class="text-link" href="#equipment-performance">查看装备性能公式与算例</a>
+              </p>
             </section>
             <section id="regions" class="settings-panel" role="tabpanel" aria-labelledby="regions-tab" tabindex="0" hidden>
               <h3 id="region-title">地域与聚落</h3>
@@ -91,11 +98,21 @@
             <section id="institutions" class="settings-panel" role="tabpanel" aria-labelledby="institutions-tab" tabindex="0" hidden>
               <h3 id="institutions-title">国家与城镇</h3>
               <!-- 各国与独立据点的名录按邦域行旅图的归属整理。 -->
+              <p class="settlement-hint">展开名录，选择据点名即可在邦域行旅图上查看位置。</p>
               <div id="settlement-directory" class="settlement-directory"></div>
               <h4 class="institutions-heading">信仰与机构</h4>
               <div class="region-list">
                 <article><h4>悬钟信仰</h4><p>神圣教廷以晨祷钟声召集信众。守灯教士主持仪式，也管理城镇与施粮所，沿途旅人可在施粮所歇脚。</p></article>
-                <article><h4>自由公会</h4><p>商队出国前向自由公会登记目的地和沿途险段，委托通过评级的冒险者随队护卫。公会将魔王种评为 S 级。</p></article>
+                <article>
+                  <h4>自由公会</h4>
+                  <p>商队出国前向自由公会登记目的地和沿途险段，委托通过评级的冒险者随队护卫。公会按专长认定职业，职称和任务难度各分九级。</p>
+                  <p><a class="text-link" href="#professions">职业认定</a> · <a class="text-link" href="#quality-ranks">职称与任务分级</a></p>
+                </article>
+                <article>
+                  <h4>八星魔王Ogdoad</h4>
+                  <p>八位顶尖的魔王种各据一席。挑战者必须击败在席者，夺取其称号，才会被正式承认为魔王。</p>
+                  <p><a class="text-link" href="#demon-lords">魔王种与席位更替</a></p>
+                </article>
               </div>
             </section>
             <section id="species-lore" class="settings-panel" role="tabpanel" aria-labelledby="lore-tab" tabindex="0" hidden>
@@ -108,6 +125,27 @@
               </div>
               <p id="lore-meta" class="result-meta" role="status"></p>
               <div id="lore-list" class="settings-directory"></div>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#race-affinity">种族好感度与魔物进阶</a>
+                <a class="text-link" href="#quality-ranks">品质与稀有度对照</a>
+              </p>
+            </section>
+            <!-- 复用世界设定页签，让职业与隐性规则各有可收藏的入口。 -->
+            <section id="professions" class="settings-panel" role="tabpanel" aria-labelledby="professions-tab" tabindex="0" hidden>
+              <h3>公会职业认定</h3>
+              <div id="profession-list" class="rule-list"></div>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#character-growth">角色成长与战斗资源</a>
+                <a class="text-link" href="#quality-ranks">公会职称与任务难度</a>
+              </p>
+            </section>
+            <section id="hidden-settings" class="settings-panel" role="tabpanel" aria-labelledby="hidden-settings-tab" tabindex="0" hidden>
+              <h3>特技解锁与魔王种觉醒</h3>
+              <div id="hidden-rule-list" class="rule-list"></div>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#growth-points">三类成长点数</a>
+                <a class="text-link" href="#demon-lords">魔王种与正式魔王</a>
+              </p>
             </section>
           </section>
           <section id="bestiary" class="reading-section" aria-labelledby="bestiary-title" tabindex="-1">
@@ -133,7 +171,7 @@
               <label class="atlas-select" hidden><span>子种族</span><select id="atlas-subtype"></select></label>
               <div id="group-filters" class="group-filters" role="group" aria-label="资料类型" hidden>
                 <button class="filter-button" type="button" value="" aria-pressed="true">全部</button>
-                <button class="filter-button" type="button" value="怪物" aria-pressed="false">怪物</button>
+                <button class="filter-button" type="button" value="魔物" aria-pressed="false">魔物</button>
                 <button class="filter-button" type="button" value="人物" aria-pressed="false">人物</button>
                 <button class="filter-button" type="button" value="道具" aria-pressed="false">道具</button>
               </div>
@@ -150,7 +188,7 @@
         </div>
       </div>
     </div>
-    <!-- 企划与系统方案分别收录，资料到位后可在对应栏目添加文档。 -->
+    <!-- 企划文档与可供开发查阅的系统规则分别收录。 -->
     <section id="planning" class="library-page shell" data-library-page tabindex="-1" aria-labelledby="planning-title" hidden>
       <h1 id="planning-title">企划</h1>
       <p>项目的整体方向、内容规划与阶段目标将在这里归档。</p>
@@ -158,8 +196,214 @@
     </section>
     <section id="systems" class="library-page shell" data-library-page tabindex="-1" aria-labelledby="systems-title" hidden>
       <h1 id="systems-title">系统策划方案</h1>
-      <p>各项玩法系统的流程、规则与数值方案将在这里归档。</p>
-      <p class="library-empty">暂无已收录的系统策划方案。</p>
+      <section id="character-growth" class="system-guide" aria-labelledby="character-growth-title" tabindex="-1">
+        <header class="system-guide__header">
+          <h2 id="character-growth-title">角色成长、战斗与世界规则</h2>
+          <nav class="system-guide__nav" aria-label="系统策划目录">
+            <a href="#growth-points">点数分配</a>
+            <a href="#base-attributes">基础能力</a>
+            <a href="#talent-board">天赋盘</a>
+            <a href="#combat-resources">战斗资源</a>
+            <a href="#equipment-performance">攻防与装备性能</a>
+            <a href="#race-affinity">种族好感度</a>
+            <a href="#companion-forms">魔物进阶</a>
+            <a href="#demon-summoning">恶魔召唤</a>
+            <a href="#demon-lords">魔王种与魔王</a>
+            <a href="#quality-ranks">品质与稀有度</a>
+          </nav>
+        </header>
+        <section id="growth-points" class="system-guide__chapter" aria-labelledby="growth-points-title" tabindex="-1">
+          <h3 id="growth-points-title">三类可分配点数</h3>
+          <dl class="lore-definitions">
+            <div>
+              <dt>能力点</dt>
+              <dd>玩家自行分配给体能、魔素、速度、精准、幸运、生命力等基础能力。投入点数按各项能力的转换公式换算。以生命力为例，投入 1 点能力点可对应增加 10 点生命值。各项正式转换公式和系数待定。</dd>
+            </div>
+            <div>
+              <dt>天赋点</dt>
+              <dd>用于点亮本种族天赋盘上的能力节点。角色可深耕一个方向，也可把点数分给多个方向。</dd>
+            </div>
+            <div>
+              <dt>特技点</dt>
+              <dd>珍贵的成长点数。使用时，根据角色当下的能力和天赋形成候选列表，再从中选取特技。<a class="text-link" href="#hidden-settings">查阅特技的隐性设定</a></dd>
+            </div>
+          </dl>
+        </section>
+        <section id="base-attributes" class="system-guide__chapter" aria-labelledby="base-attributes-title" tabindex="-1">
+          <h3 id="base-attributes-title">基础能力及其影响</h3>
+          <dl class="lore-definitions">
+            <div><dt>体能</dt><dd>奔跑、跳跃、耕作、建设以及使用部分技能都会消耗体能。</dd></div>
+            <div><dt>魔素</dt><dd>使用需要魔素的技能、魔法或特技时，消耗体内储存的魔素。</dd></div>
+            <div><dt>速度</dt><dd>影响移动速度，可加快部分技能的施放、缩短其冷却时间，并提高部分闪避判定的概率。</dd></div>
+            <div><dt>精准</dt><dd>通常影响战斗命中率，也可提高耕作、建设等行为的成功率。</dd></div>
+            <div><dt>幸运</dt><dd>可提高部分命中率、闪避率与稀有掉落率，也可提高强化、打造和开宝箱时出现有利结果的概率，让部分按概率刷新的魔物更容易出现。</dd></div>
+            <div><dt>生命力</dt><dd>通过生命值体现角色的健康程度。生命值降至 0 时进入死亡状态。</dd></div>
+          </dl>
+        </section>
+        <section id="talent-board" class="system-guide__chapter" aria-labelledby="talent-board-title" tabindex="-1">
+          <h3 id="talent-board-title">种族天赋盘</h3>
+          <p>各族有各自的天赋盘。投入一个方向越深，相关专长通常越明显。各方向的关键节点可通往标志性能力，供<a class="text-link" href="#professions">公会认定职业</a>时参考。</p>
+          <dl class="lore-definitions">
+            <div><dt>魔法</dt><dd>包含召唤、元素与辅助三类能力。</dd></div>
+            <div><dt>剑术</dt><dd>侧重进攻剑技，也可提升精准、命中与打击要害的能力。</dd></div>
+            <div><dt>防卫</dt><dd>侧重保护能力与较强的生命力，并可习得嘲讽等控场能力。</dd></div>
+            <div><dt>游侠</dt><dd>以敏捷见长，具备偷盗、隐身、暗杀与探查等能力。</dd></div>
+          </dl>
+        </section>
+        <section id="combat-resources" class="system-guide__chapter" aria-labelledby="combat-resources-title" tabindex="-1">
+          <h3 id="combat-resources-title">战斗资源与生命联动</h3>
+          <p>人们常凭魔素量与体能粗估战斗能力。评估魔物、精灵或魔法师时，往往更看重其体内的魔素量。评估剑士、重骑士时，往往更看重体能。</p>
+          <p>技能、魔法与特技按各自需求消耗魔素、体能或两者。两种资源都可随时间恢复，也可通过恢复药水或恢复技能补回。</p>
+          <p>生命、魔素和体能的百分比均以各自上限为基准。魔素与体能各自维护累计扣除量 <var>X</var>，只记录生命下降规则造成的扣除，单位为百分点。</p>
+          <!-- 受伤与恢复分开列示，并用算例说明折扣前后的累计量。 -->
+          <div class="rule-list system-guide__resource-rules">
+            <article class="rule-card">
+              <h4>生命下降</h4>
+              <p>生命下降时，若某项资源的剩余比例高于下降后的生命比例，就将它降至相同的比例，并把扣去的百分点加入该资源的 <var>X</var>。等于或低于新生命比例的资源保留当时的存量。</p>
+              <p>例如，生命降到 50% 时，原有 80% 的魔素降到 50%，记入 30 个百分点。若原有魔素为 20%，则仍为 20%。体能也独立计算。</p>
+            </article>
+            <article class="rule-card">
+              <h4>生命恢复</h4>
+              <p><var>A</var> 是本次生命实际回升的百分点。对魔素和体能分别使用其累计扣除量 <var>X</var> 结算，默认恢复折扣为 30%。</p>
+              <div class="resource-formulas" role="group" aria-label="资源恢复公式">
+                <code>本次结算量 B = min(A, X)</code>
+                <code>资源恢复量 = B × (1 − 30%)</code>
+                <code>更新后的 X = X − B</code>
+              </div>
+              <p>例如，生命从 50% 回到 70%，若魔素曾累计扣除 30 个百分点，本次恢复 14 个百分点，累计扣除量更新为 10 个百分点。折扣部分随本次扣除量一起结算。</p>
+            </article>
+          </div>
+        </section>
+        <!-- 角色自身数值与单件装备的发挥值分开说明，避免将性能系数套用到角色总值。 -->
+        <section id="equipment-performance" class="system-guide__chapter" aria-labelledby="equipment-performance-title" tabindex="-1">
+          <h3 id="equipment-performance-title">攻防属性与装备性能</h3>
+          <p>角色自身具有攻击力和防御力。以下公式只计算单件装备能发挥的数值，角色自身的攻击力和防御力不参与这两项折算。</p>
+          <div class="rule-list system-guide__resource-rules">
+            <article class="rule-card">
+              <h4>攻击力与攻击性能</h4>
+              <p>武器自带原始攻击力。攻击性能是武器独有的消耗属性，满值为 100%。每次攻击都会按公式扣减该武器的攻击性能。</p>
+              <div class="resource-formulas">
+                <code>武器生效时发挥的攻击力 = <span>武器原始攻击力 ×</span><span>（攻击性能 × 60% + 40%）</span></code>
+              </div>
+              <p>维护该武器后，攻击性能恢复至 100%。</p>
+            </article>
+            <article class="rule-card">
+              <h4>防御力与防御性能</h4>
+              <p>防具自带原始防御力。防御性能是防具独有的消耗属性，满值为 100%。每次受击都会按公式扣减该防具的防御性能。</p>
+              <div class="resource-formulas">
+                <code>防具生效时发挥的防御力 = <span>防具原始防御力 ×</span><span>（防御性能 × 60% + 40%）</span></code>
+              </div>
+              <p>维护该防具后，防御性能恢复至 100%。</p>
+            </article>
+          </div>
+          <!-- 用同一组性能百分比对照两条公式，原始值仅供算例使用。 -->
+          <table class="equipment-examples">
+            <caption>折算示例　武器原始攻击力为 120，防具原始防御力为 80。</caption>
+            <thead>
+              <tr><th scope="col">当前<span>性能</span></th><th scope="col">发挥<span>比例</span></th><th scope="col">武器<span>攻击力</span></th><th scope="col">防具<span>防御力</span></th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">100%</th><td>100%</td><td>120</td><td>80</td></tr>
+              <tr><th scope="row">50%</th><td>70%</td><td>84</td><td>56</td></tr>
+              <tr><th scope="row">0%</th><td>40%</td><td>48</td><td>32</td></tr>
+            </tbody>
+          </table>
+          <p>性能降至 0% 时，装备仍能发挥原始值的 40%。单次攻击和单次受击的性能扣减公式待定。</p>
+        </section>
+        <!-- 以下章节复用种族设定中的条目，在章首补充适用范围及相关规则入口。 -->
+        <section id="race-affinity" class="system-guide__chapter" aria-labelledby="race-affinity-title" tabindex="-1">
+          <h3 id="race-affinity-title">种族好感度</h3>
+          <p>例如，同一玩家的两名角色分别与犬人、猫人来往，便有四份独立的好感度记录。各子种族的初始值、每次提升的数值及解锁门槛待定。</p>
+        </section>
+        <section id="companion-forms" class="system-guide__chapter" aria-labelledby="companion-forms-title" tabindex="-1">
+          <h3 id="companion-forms-title">魔物同伴的形态进阶</h3>
+          <p>以下皮肤解锁顺序适用于非智慧魔物。成为同伴并获命名、后续升级和再次进阶，分别对应三个解锁时机。</p>
+        </section>
+        <section id="demon-summoning" class="system-guide__chapter" aria-labelledby="demon-summoning-title" tabindex="-1">
+          <h3 id="demon-summoning-title">恶魔的肉体与召唤契约</h3>
+          <p>恶魔可以借肉体长留物质世界，也可以应召短暂降临。召唤契约须经双方同意。</p>
+        </section>
+        <section id="demon-lords" class="system-guide__chapter" aria-labelledby="demon-lords-title" tabindex="-1">
+          <h3 id="demon-lords-title">魔王种与八星魔王Ogdoad</h3>
+          <p>觉醒决定魔王种身份，挑战决定魔王席位。<a class="text-link" href="#hidden-settings">查阅觉醒的隐性条件</a></p>
+        </section>
+        <section id="quality-ranks" class="system-guide__chapter" aria-labelledby="quality-ranks-title" tabindex="-1">
+          <h3 id="quality-ranks-title">品质与稀有度</h3>
+          <p>物品与装备的稀有度、公会职称、任务难度与稀有度、种族内地位，都用七档概念色作为底色。暗金档以近黑底衬托亮金镶边。</p>
+          <h4 class="quality-heading">公会职称与任务难度</h4>
+          <p>两者均从 F 到 SSS 分为九级。F 与 E 共用白档，D 与 C 共用绿档，同一底色下仍用字母区分等级。</p>
+          <!-- 每档同时标明色名和对应等级，便于区分相近的底色。 -->
+          <ol class="quality-scale" aria-label="公会职称与任务难度，从低到高的九级与七档品质色">
+            <li data-tone="white"><span>白档</span><strong>F · E</strong></li>
+            <li data-tone="green"><span>绿档</span><strong>D · C</strong></li>
+            <li data-tone="blue"><span>蓝档</span><strong>B</strong></li>
+            <li data-tone="purple"><span>紫档</span><strong>A</strong></li>
+            <li data-tone="orange"><span>橙档</span><strong>S</strong></li>
+            <li data-tone="red"><span>红档</span><strong>SS</strong></li>
+            <li data-tone="dark-gold"><span>暗金档</span><strong>SSS</strong></li>
+          </ol>
+          <h4 class="quality-heading">种族地位与身份</h4>
+          <p>这里的底色表示族内地位或身份品质。公会职称与任务难度的字母等级只用于各自的评级。</p>
+        </section>
+      </section>
+    </section>
+    <!-- 技术方案沿用栏目导航和文档锚点，长文可直接定位到具体制作规范。 -->
+    <section id="technology" class="library-page shell system-guide technology-guide" data-library-page tabindex="-1" aria-labelledby="technology-title" hidden>
+      <header class="system-guide__header technology-cover">
+        <h1 id="technology-title">技术方案</h1>
+        <p>世界采用<strong>三渲二的日系二次元画风</strong>，以干净的赛璐璐平涂上色，线条干净、细腻、精致。</p>
+        <p>加强明暗对比和冷暖撞色对比，饱和度维持在中上水平，不做灰化处理。</p>
+        <nav class="system-guide__nav" aria-label="技术方案目录">
+          <a href="#art-specs">美术规格</a>
+          <a href="#terrain-lod">地形 LOD</a>
+          <a href="#water-modeling">水体建模</a>
+          <a href="#weather-rendering">天气与昼夜</a>
+          <a href="#technical-notes">注意事项</a>
+        </nav>
+      </header>
+      <section id="art-specs" class="system-guide__chapter" aria-labelledby="art-specs-title" tabindex="-1">
+        <h2 id="art-specs-title">美术规格</h2>
+        <dl class="lore-definitions">
+          <div>
+            <dt>立绘</dt>
+            <dd>图鉴使用 1024 × 1792 像素、8 位 RGBA 的透明全身 PNG。人物水平居中，常规站姿的承重脚底基线为 y = 1702，底部留 90 像素。坐姿、跳跃等动作以人物完整、占幅稳定为准。<a class="text-link" href="./assets/character-guide/角色立绘美术与制作规范.pdf">立绘制作与画风参考（PDF）</a></dd>
+          </div>
+          <div><dt>插画</dt><dd>画幅比例、输出尺寸和交付格式待定。</dd></div>
+          <div><dt>UI</dt><dd>品质标识采用<a class="text-link" href="#quality-ranks">七档概念色</a>。暗金档以近黑色为底，边框镶亮金，等级字样用金色，保持鲜明的明暗对比。设计基准分辨率、屏幕适配方式和切图规格待定。</dd></div>
+          <div><dt>建模</dt><dd>世界地形按模块制作，按距离切换模型精度。河流和近海须包含可透过水面看到的水下地形。</dd></div>
+        </dl>
+      </section>
+      <section id="terrain-lod" class="system-guide__chapter" aria-labelledby="terrain-lod-title" tabindex="-1">
+        <h2 id="terrain-lod-title">模块化地形与 LOD</h2>
+        <p>地形模块使用多级细节模型（LOD），按观察距离选择精度。</p>
+        <dl class="terrain-levels">
+          <div><dt>近距离</dt><dd>高精度模型</dd></div>
+          <div><dt>中距离</dt><dd>中等精度模型</dd></div>
+          <div><dt>远距离</dt><dd>低精度模型</dd></div>
+          <div><dt>超远距离</dt><dd>极低精度模型</dd></div>
+        </dl>
+        <p>超远距离可以使用空模块。对仍能从远方辨认的巨型山脉，可用极简模型保留山脊和整体轮廓。</p>
+      </section>
+      <section id="water-modeling" class="system-guide__chapter" aria-labelledby="water-modeling-title" tabindex="-1">
+        <h2 id="water-modeling-title">河流与近海建模</h2>
+        <p>河流需要建出河床，近海需要建出珊瑚礁底。河水与海水中，水底的可见度随水深平滑变化。浅处能看清河床和珊瑚礁，越往深处，水下细节越模糊。</p>
+      </section>
+      <section id="weather-rendering" class="system-guide__chapter" aria-labelledby="weather-rendering-title" tabindex="-1">
+        <h2 id="weather-rendering-title">云图、天气与昼夜</h2>
+        <dl class="lore-definitions">
+          <div><dt>全局云图</dt><dd>天气系统在全世界持续运行。云图记录各地云团的位置和范围。云团会移动、扩大或缩小，也能发展成雨云。不同区域可同时呈现晴空、积云或降雨，天气变化采用线性过渡。</dd></div>
+          <div><dt>本地表现</dt><dd>仅在玩家角色周围渲染当地天气和昼夜光照。角色移动时，按所在区域的云况与世界时刻更新画面。</dd></div>
+          <div><dt>暴风山顶</dt><dd>山顶终年维持暴风天气，即使山下放晴，山巅依然风雷交加。</dd></div>
+        </dl>
+        <p class="settings-panel__link"><a class="text-link" href="#world-rules">查看世界的日期、昼夜与七种天气</a></p>
+      </section>
+      <section id="technical-notes" class="system-guide__chapter" aria-labelledby="technical-notes-title" tabindex="-1">
+        <h2 id="technical-notes-title">开发注意事项</h2>
+        <dl class="lore-definitions">
+          <div><dt>视角与移动</dt><dd>在自由视角下，分别从地面行走、骑乘和低空飞行的高度检查地形模块接缝、远山轮廓与精度切换时的连续性。</dd></div>
+          <div><dt>降雨性能</dt><dd>建议在角色近处循环复用雨丝粒子，稍远处用简化雨幕衔接。随当地降雨强度调整雨丝密度，控制同屏粒子数量。</dd></div>
+        </dl>
+      </section>
     </section>
   </main>
 
@@ -174,7 +418,7 @@
   <dialog id="map-viewer" class="image-viewer map-viewer" aria-label="地图大图">
     <div class="map-viewer__toolbar">
       <form method="dialog">
-        <button class="image-viewer__back map-viewer__back" type="submit" autofocus><span aria-hidden="true">←</span> 返回地图</button>
+        <button class="image-viewer__back map-viewer__back" type="submit" autofocus><span aria-hidden="true">←</span> <span class="map-viewer__return">返回地图</span></button>
       </form>
     </div>
     <div class="map-viewer__stage">

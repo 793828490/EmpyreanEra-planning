@@ -150,7 +150,7 @@ h2 {
   background: currentColor;
 }
 
-/* 三个栏目排成独立铭牌；悬停描边，选中时点亮整块铭牌。 */
+/* 各栏目排成独立铭牌，悬停描边，选中时点亮整块铭牌。 */
 .site-nav { display: flex; align-items: center; gap: clamp(.3rem, .85vw, .8rem); }
 
 .site-nav a {
@@ -213,6 +213,198 @@ h2 {
 .library-page h1 { margin: 0 0 .75rem; font: 400 clamp(2rem, 5vw, 4rem)/1.2 var(--font-display); }
 .library-page p { color: var(--muted); }
 .library-empty { margin-top: 2rem; padding: 1.25rem 0; border-block: 1px solid var(--line); }
+
+/* 系统策划与技术方案共用文档面板和章内目录。 */
+.system-guide {
+  display: grid;
+  gap: clamp(1rem, 2.3vw, 2rem);
+  margin-top: clamp(1.5rem, 3vw, 2.75rem);
+}
+
+.system-guide__header, .system-guide__chapter {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+.system-guide__header {
+  background: linear-gradient(125deg, #243b40, var(--panel) 68%);
+  border-top-color: #8e7953;
+}
+
+.system-guide__header h2 {
+  color: #fff0d3;
+  font-size: clamp(1.55rem, 3.1vw, 2.65rem);
+  letter-spacing: .04em;
+}
+
+.system-guide__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+
+.system-guide__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.55rem;
+  padding: .3rem .75rem;
+  background: var(--ink-deep);
+  border: 1px solid #3c595f;
+  border-radius: 4px;
+  color: var(--teal);
+  font-size: .9rem;
+  text-decoration: none;
+}
+
+.system-guide__nav a:hover { color: var(--gold); border-color: var(--gold); }
+.system-guide__chapter { background: linear-gradient(155deg, #142631, #0d1b24 16rem); }
+.system-guide__chapter :is(h2, h3) {
+  margin-bottom: .75rem;
+  color: #fff0d3;
+  font: 400 clamp(1.3rem, 2.4vw, 1.82rem)/1.35 var(--font-display);
+}
+.system-guide__chapter > p { max-width: 65em; }
+.system-guide__chapter > p + p { margin-top: .55rem; }
+.system-guide__chapter .lore-definitions { margin: .85rem 0 0; padding-inline: 0; }
+.system-guide__chapter .lore-definitions > div:last-child { padding-bottom: 0; }
+.system-guide__resource-rules { margin-top: 1rem; }
+
+/* 品质色从白到暗金依次排列。每档使用同色系的底色、亮边和字色。 */
+.quality-heading { margin: 1.5rem 0 .35rem; color: var(--gold); }
+.quality-scale {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(.3rem, .8vw, .7rem);
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.quality-scale [data-tone="white"]     { --tone: #576978; --glint: #dbebf5; }
+.quality-scale [data-tone="green"]     { --tone: #186550; --glint: #96efbf; }
+.quality-scale [data-tone="blue"]      { --tone: #225492; --glint: #a4d6ff; }
+.quality-scale [data-tone="purple"]    { --tone: #643797; --glint: #e1bcff; }
+.quality-scale [data-tone="orange"]    { --tone: #9c481c; --glint: #ffbd7d; }
+.quality-scale [data-tone="red"]       { --tone: #932a42; --glint: #ffadad; }
+.quality-scale li {
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  padding: .85rem .25rem;
+  border: 1px solid var(--tone);
+  border-top: 2px solid var(--glint);
+  border-radius: 4px;
+  background: linear-gradient(135deg, #ffffff0c 26%, transparent 26%),
+    linear-gradient(165deg, var(--tone), #08121ae6 125%), var(--tone);
+  color: var(--glint);
+  font-size: .92rem;
+}
+/* 切面菱形与主导航的图案呼应，字母单独标明每个等级。 */
+.quality-scale li::before {
+  content: "";
+  width: .62rem;
+  height: .62rem;
+  margin: .15rem 0 .4rem;
+  transform: rotate(45deg);
+  border: 1px solid currentColor;
+  background: conic-gradient(currentColor, var(--tone), currentColor, var(--tone), currentColor);
+}
+.quality-scale strong {
+  color: #fff9ed;
+  font: 700 clamp(1.1rem, 2.2vw, 1.6rem)/1.25 Georgia, serif;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+
+/* 暗金用近黑底承托金属镶边，亮金集中在双边、菱形和等级字样上。 */
+.quality-scale [data-tone="dark-gold"] {
+  --tone: #07080d;
+  --glint: #ffe497;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(135deg, #181b25 0%, #0c0d14 32%, #040509 33%, #0a0b11 100%) padding-box,
+    linear-gradient(125deg, #fff6c9, #f3b736 24%, #fff2a8 46%, #ce8b22 64%, #ffe488 83%, #fff4c1) border-box;
+  box-shadow: inset 0 0 0 3px #030409, inset 0 0 0 4px #dcaa48, 0 0 10px #ffc44322;
+}
+.quality-scale [data-tone="dark-gold"]::before {
+  background: conic-gradient(#ffefb1, #ac6818, #fff7d7, #e6a531, #ffefb1);
+  box-shadow: 0 0 7px #ffcd5f6b;
+}
+.quality-scale [data-tone="dark-gold"] strong { color: #ffda73; }
+
+/* 技术方案封面复用世界地形图，左侧渐暗以衬托画风说明。 */
+.technology-guide {
+  margin-top: 0;
+  padding-top: clamp(1.25rem, 3vw, 3rem);
+}
+.technology-cover {
+  padding: clamp(1.25rem, 4vw, 3.75rem);
+  background:
+    linear-gradient(95deg, #08121afa 5%, #102431ed 36%, #0c1d2aaa 64%, #08121a26),
+    url("./assets/map/晴空纪-地形.png") center 42% / cover;
+}
+.technology-cover h1 { color: #fff2d7; }
+.technology-cover p { max-width: 40em; color: #e2ecec; line-height: 1.85; text-wrap: balance; }
+.technology-cover p + p { margin-top: .35rem; }
+.technology-cover strong { color: var(--gold); }
+.technology-cover .system-guide__nav { margin-top: 1.4rem; }
+
+/* 按由近到远的顺序对照地形精度，窄屏沿用相同阅读顺序。 */
+.terrain-levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 1rem 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: clip;
+  background: var(--line);
+}
+.terrain-levels > div { padding: .85rem 1rem; background: var(--ink-deep); }
+.terrain-levels dt { color: var(--teal); font-weight: 650; }
+.terrain-levels dd { margin: .2rem 0 0; }
+
+/* 资源恢复和装备性能共用公式排版，手机端自然换行以保留完整公式。 */
+.resource-formulas {
+  display: grid;
+  gap: .35rem;
+  margin-block: .75rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink-deep);
+  color: #fff0d3;
+}
+
+.resource-formulas code {
+  font-family: var(--font-meta);
+  font-size: .87rem;
+  overflow-wrap: anywhere;
+}
+
+/* 窄屏优先在计算项和表头词组之间换行，保留完整的属性名。 */
+#equipment-performance code span, .equipment-examples thead span {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* 单件装备的折算示例按行对照，数字等宽，性能与发挥比例分别标示。 */
+.equipment-examples {
+  width: 100%;
+  margin: 1.2rem 0 .9rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: var(--ink-deep);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.equipment-examples caption { margin-bottom: .6rem; color: var(--gold); text-align: left; }
+.equipment-examples :is(th, td) { padding: .55rem .25rem; border: 1px solid var(--line); }
+.equipment-examples thead th { background: var(--panel-raised); color: var(--teal); text-wrap: balance; }
+.equipment-examples tbody th { font-weight: 400; color: var(--muted); }
+.equipment-examples tbody td:first-of-type { color: var(--gold); font-weight: 650; }
 
 /* 为悬在左缘的标签预留空间，正文沿独立的阅读列排版。 */
 .world-reader {
@@ -596,7 +788,10 @@ h2 {
 }
 /* 都城是最醒目的建筑，村寨和营地依次缩小。 */
 .map-sticker[data-kind="capital"] { --sticker-size: clamp(.875rem, 3.2cqw, 2.65rem); }
-.map-sticker:is([data-kind="village"], [data-kind="tribe"]) { --sticker-size: clamp(.59rem, 1.85cqw, 1.52rem); }
+/* 哨台和工坊与村寨同级，不遮住邻近城镇和山名。 */
+.map-sticker:is([data-kind="village"], [data-kind="tribe"], [data-kind="watchtower"], [data-kind="workshop"]) {
+  --sticker-size: clamp(.59rem, 1.85cqw, 1.52rem);
+}
 .map-sticker[data-kind="camp"] { --sticker-size: clamp(.5rem, 1.5cqw, 1.22rem); }
 /* 外岛专属贴纸略大于普通村寨，便于辨认洞口、旧都残拱和岩台架巢。 */
 .map-sticker:is([data-building="demon-caverns"], [data-building="tidal-ruins"], [data-building="wind-nests"]) {
@@ -605,6 +800,8 @@ h2 {
 .map-sticker::before {
   content: "";
   position: absolute;
+  /* 建筑图案只负责绘制，交互交给按钮，避免图案盖住相邻触区。 */
+  pointer-events: none;
   left: 50%;
   /* 雪碧图每格的底部锚点在 45 / 48，触区放大时图案仍压在道路端点上。 */
   bottom: calc(6.25% - var(--sticker-size) * .0625);
@@ -620,6 +817,10 @@ h2 {
 @media (pointer: coarse) {
   /* 点击区随地图收窄，避免近邻据点互相遮住。 */
   .map-sticker { --sticker-target: clamp(.625rem, 4cqw, 1.5rem); }
+}
+/* 极窄缩览中的相邻村寨和绿洲城镇间距小，保留建筑大小，收拢按钮四角。 */
+@container (width < 260px) {
+  .map-sticker { max-width: 4cqw; border-radius: 50%; }
 }
 .map-sticker__name {
   display: none;
@@ -645,12 +846,20 @@ h2 {
 .map-sticker[data-align="end"] .map-sticker__name { right: 0; left: auto; translate: 0 0; }
 .map-sticker[data-side="below"] .map-sticker__name { top: calc(100% + 3px); bottom: auto; }
 .map-sticker:is(:focus-visible, [aria-pressed="true"]) { z-index: 2; }
+/* 名录定位和触屏选中时，从复杂地形中突出当前建筑。 */
+.map-sticker[aria-pressed="true"] {
+  outline: 2px solid #ffe1a0;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #102330c9, 0 0 12px 6px #f9c66c88;
+}
+.map-sticker[aria-pressed="true"] .map-sticker__name { margin-block: 4px; }
 .map-sticker:is(:focus-visible, [aria-pressed="true"]) .map-sticker__name { display: block; }
 .map-sticker:focus-visible { outline-offset: 1px; }
 @media (hover: hover) {
   .map-sticker:hover { z-index: 3; }
   .map-sticker:hover::before { filter: drop-shadow(0 0 3px #fff0be); }
-  .map-sticker:hover .map-sticker__name { display: block; }
+  /* 从名录进入时鼠标可能恰好停在另一处建筑上，优先显示已定位的地名。 */
+  .map-markers:not(:has([aria-pressed="true"])) .map-sticker:hover .map-sticker__name { display: block; }
 }
 
 .map-panel__caption {
@@ -763,13 +972,15 @@ h2 {
 .map-road-key li[data-kind="minor"]::before { border-top: 2px dashed var(--route-color); }
 .map-road-key li[data-kind="hidden"]::before { border-top: 2px dotted var(--route-color); }
 
-/* 频道切换停在页头下方，正文仅显示当前设定分类。 */
+/* 设定锚点在吸顶页签下方对齐，留白随页签行数调整。 */
+.settings { --settings-tab-offset: 3.6rem; }
+
 .settings-tabs {
   position: sticky;
   top: calc(var(--reading-offset) - .75rem);
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: .45rem;
   padding-block: .85rem .6rem;
   background: var(--ink);
@@ -798,7 +1009,7 @@ h2 {
   padding: clamp(1rem, 2.8vw, 2rem);
   border: 1px solid #344851;
   background: linear-gradient(165deg, #142631, #0d1b24 12rem);
-  scroll-margin-top: calc(var(--reading-offset) + 3.6rem);
+  scroll-margin-top: calc(var(--reading-offset) + var(--settings-tab-offset));
 }
 .settings-panel h3 {
   font: 400 clamp(1.35rem, 3vw, 1.75rem)/1.35 var(--font-display);
@@ -806,6 +1017,7 @@ h2 {
 }
 .settings-panel > h3 { margin-bottom: 1rem; }
 .settings-panel > .region-list { margin-bottom: 1.3rem; }
+.settings-panel__link { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: 1rem; }
 .settings-directory {
   border-radius: 4px;
   background: var(--ink-deep);
@@ -856,7 +1068,20 @@ h2 {
   background: var(--realm-color);
 }
 .settlement-summary { max-width: 58em; padding: 0 .9rem .85rem; color: var(--muted); }
+.settlement-hint { color: var(--muted); font-size: .92rem; }
 .settlement-entries { padding-inline: .9rem; }
+/* 名录的地名按钮打开地图，保持与种族词条一致的配色。 */
+.settlement-locator {
+  padding: .15rem 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: .28em;
+}
+.settlement-locator:hover { color: var(--gold); text-decoration-style: solid; }
 .settlement-entries small {
   display: block;
   margin-top: .15rem;
@@ -1387,9 +1612,34 @@ h2 {
   .region-list, .rule-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 900px) {
+  /* 窄屏将六个页签排成两行，留出深链接所需的高度。 */
+  .settings { --settings-tab-offset: 7rem; }
+  .settings-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 720px) {
   .site-header__inner { min-height: 4rem; }
-  .site-nav a { min-width: 0; padding-inline: .7rem; font-size: .92rem; }
+  .site-nav a { min-width: 0; padding-inline: .55rem; font-size: .92rem; }
+  .technology-cover {
+    background-image: linear-gradient(95deg, #08121af5, #102431bc), url("./assets/map/晴空纪-地形.png");
+  }
+  .terrain-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 两条公式在窄屏上下排列，避免公式与表头被挤成零散单字。 */
+  #equipment-performance .rule-list { grid-template-columns: minmax(0, 1fr); }
+  .equipment-examples { font-size: .875rem; }
+  .equipment-examples :is(th, td) { padding-inline: .15rem; }
+  /* 手机按行对照色名和职称，避免把两个共用底色的等级挤到两行。 */
+  .quality-scale { grid-template-columns: minmax(0, 1fr); }
+  .quality-scale li {
+    grid-template-columns: 1.5rem 1fr auto;
+    justify-items: start;
+    align-items: center;
+    padding: .55rem 1rem;
+    border-top: 1px solid var(--tone);
+    border-left: 2px solid var(--glint);
+  }
+  .quality-scale li::before { margin: 0; }
   .hero { min-height: 0; }
   /* 手机把插图放在文案上方，标题下移到龙颈以下的渐隐区域。 */
   .hero__art {
@@ -1448,17 +1698,26 @@ h2 {
   .atlas-media__stage { height: clamp(11rem, 38dvh, 24rem); }
 }
 
+@media (max-width: 590px) {
+  /* 手机让品牌与四个栏目分行，页面锚点和吸顶页签为两行页头留出空间。 */
+  :root { --reading-offset: 6.75rem; }
+  .site-header__inner { flex-direction: column; justify-content: center; gap: .15rem; min-height: 6rem; padding-block: .25rem .55rem; }
+  .site-header .site-brand { min-height: 2.1rem; font-size: 1.1rem; }
+  .site-nav { width: 100%; }
+  .site-nav a { flex: 1 1 auto; }
+}
+
 @media (max-width: 455px) {
   .site-brand { gap: .6rem; font-size: 1.1rem; }
   .site-mark { width: .95rem; height: .95rem; }
   .site-mark::after { inset: 5px; }
   /* 窄屏压缩铭牌间距，保留一行导航和完整的栏目名称。 */
-  .site-header__inner { gap: .4rem; }
   .site-nav { gap: .18rem; }
   .site-nav a { padding-inline: clamp(.39rem, calc(3.8vw - .38rem), .78rem); font-size: .875rem; letter-spacing: 0; }
   .site-nav a::before { display: none; }
   .region-list, .rule-list { grid-template-columns: minmax(0, 1fr); }
   .world-reader { gap: .55rem; padding-inline-end: .5rem; }
+  .settings-tabs button { padding-inline: .18rem; font-size: clamp(.8rem, 3.6vw, .94rem); letter-spacing: 0; }
   .atlas-families, .group-filters { gap: .3rem; }
   .atlas-taxonomy { padding-inline: .4rem; }
   .atlas-taxonomy .filter-button { padding-inline: .48rem; }
