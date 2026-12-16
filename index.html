@@ -79,14 +79,26 @@
               <button id="rules-tab" role="tab" type="button" aria-controls="world-rules" aria-selected="true">法则</button>
               <button id="regions-tab" role="tab" type="button" aria-controls="regions" aria-selected="false" tabindex="-1">地域</button>
               <button id="institutions-tab" role="tab" type="button" aria-controls="institutions" aria-selected="false" tabindex="-1">国家与城镇</button>
+              <button id="currencies-tab" role="tab" type="button" aria-controls="currencies" aria-selected="false" tabindex="-1">货币</button>
+              <button id="mana-tab" role="tab" type="button" aria-controls="mana-sources" aria-selected="false" tabindex="-1">魔素源</button>
               <button id="lore-tab" role="tab" type="button" aria-controls="species-lore" aria-selected="false" tabindex="-1">种族</button>
               <button id="professions-tab" role="tab" type="button" aria-controls="professions" aria-selected="false" tabindex="-1">职业</button>
               <button id="hidden-settings-tab" role="tab" type="button" aria-controls="hidden-settings" aria-selected="false" tabindex="-1">隐性设定</button>
+              <button id="equipment-tab" role="tab" type="button" aria-controls="equipment" aria-selected="false" tabindex="-1">装备</button>
+              <button id="homestead-tab" role="tab" type="button" aria-controls="homestead" aria-selected="false" tabindex="-1">家园</button>
             </div>
             <section id="world-rules" class="settings-panel" role="tabpanel" aria-labelledby="rules-tab" tabindex="0">
               <h3 id="rules-title">世界的基本法则</h3>
+              <nav class="rule-shortcuts" aria-label="出行、装备与家园规则">
+                <a href="#calendar">晴空历与收税日</a>
+                <a href="#movement">行进与游泳</a>
+                <a href="#equipment">形态与装备</a>
+                <a href="#homestead">家园与耕作</a>
+              </nav>
               <div id="rules-list" class="rule-list"></div>
               <p class="settings-panel__link">
+                <a class="text-link" href="#currencies">大陆货币与魔导器</a>
+                <a class="text-link" href="#mana-sources">魔素源与野外生态</a>
                 <a class="text-link" href="#weather-rendering">查看云图与昼夜的技术方案</a>
                 <a class="text-link" href="#medicines">查看七档药效与用药条件</a>
                 <a class="text-link" href="#status-effects">查看毒抗性与再生力</a>
@@ -100,22 +112,48 @@
             <section id="institutions" class="settings-panel" role="tabpanel" aria-labelledby="institutions-tab" tabindex="0" hidden>
               <h3 id="institutions-title">国家与城镇</h3>
               <!-- 各国与独立据点的名录按邦域行旅图的归属整理。 -->
-              <p class="settlement-hint">展开名录，选择据点名即可在邦域行旅图上查看位置。</p>
+              <p class="settlement-hint">展开国名查阅风土与物产，选择据点名可在邦域行旅图上定位。<a class="text-link" href="#medicine-origins">各国制药对照</a> · <a class="text-link" href="#homestead">家园与置地</a></p>
               <div id="settlement-directory" class="settlement-directory"></div>
               <h4 class="institutions-heading">信仰与机构</h4>
               <div class="region-list">
-                <article><h4>悬钟信仰</h4><p>神圣教廷以晨祷钟声召集信众。守灯教士主持仪式，也管理城镇与施粮所，沿途旅人可在施粮所歇脚。</p></article>
+                <article><h4>天使信仰与悬钟晨祷</h4><p>神圣教廷的信徒在晨钟声中向天使祈祷。许多信徒能施展神圣魔法，教会的规模远胜当地的冒险者公会。守灯教士主持仪式，也管理城镇与施粮所，旅人可在施粮所歇脚。</p></article>
                 <article>
                   <h4>自由公会</h4>
                   <p>商队出国前向自由公会登记目的地和沿途险段，委托通过评级的冒险者随队护卫。公会按专长认定职业，职称和任务难度各分九级。</p>
                   <p><a class="text-link" href="#professions">职业认定</a> · <a class="text-link" href="#quality-ranks">职称与任务分级</a></p>
                 </article>
                 <article>
+                  <h4>魔导学院</h4>
+                  <p>来自大陆各地的学子在青陇侯国钻研魔法。无论出身哪一族，只要一心向学，都会受到欢迎。遇到极端分子作乱，学院的顶尖魔法师会亲自出面。</p>
+                  <p><a class="text-link" href="#realm-6">青陇侯国</a> · <a class="text-link" href="#currencies">魔导器与魔矿石</a></p>
+                </article>
+                <article>
                   <h4>八星魔王Ogdoad</h4>
                   <p>八位顶尖的魔王种各据一席。挑战者必须击败在席者，夺取其称号，才会被正式承认为魔王。</p>
-                  <p><a class="text-link" href="#demon-lords">魔王种与席位更替</a></p>
+                  <p><a class="text-link" href="#demon-lords">魔王种与席位更替</a> · <a class="text-link" href="#land-rights">境外置地</a></p>
                 </article>
               </div>
+            </section>
+            <section id="currencies" class="settings-panel" role="tabpanel" aria-labelledby="currencies-tab" tabindex="0" hidden>
+              <h3>大陆货币与魔导器</h3>
+              <p id="coin-exchange" class="coin-exchange"></p>
+              <div id="currency-list" class="currency-list"></div>
+              <article id="magic-devices" class="craft-note"></article>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#realm-6">青陇侯国与魔导学院</a>
+                <a class="text-link" href="#mana-sources">矿石的形成与魔素源</a>
+              </p>
+            </section>
+            <section id="mana-sources" class="settings-panel" role="tabpanel" aria-labelledby="mana-tab" tabindex="0" hidden>
+              <h3>魔素源与野外生态</h3>
+              <p id="mana-origin" class="mana-origin"></p>
+              <h4 class="institutions-heading">成因未明的三处魔素源</h4>
+              <dl id="mana-sites" class="lore-definitions"></dl>
+              <div id="mana-ecology" class="rule-list"></div>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#currencies">魔矿石与魔精石</a>
+                <a class="text-link" href="#realm-1">艾尔菲亚王朝与初冠古树</a>
+              </p>
             </section>
             <section id="species-lore" class="settings-panel" role="tabpanel" aria-labelledby="lore-tab" tabindex="0" hidden>
               <div class="bestiary__lead">
@@ -138,6 +176,7 @@
               <div id="profession-list" class="rule-list"></div>
               <p class="settings-panel__link">
                 <a class="text-link" href="#character-growth">角色成长与战斗资源</a>
+                <a class="text-link" href="#weapon-skills">技能的装备条件</a>
                 <a class="text-link" href="#quality-ranks">公会职称与任务难度</a>
               </p>
             </section>
@@ -147,6 +186,52 @@
               <p class="settings-panel__link">
                 <a class="text-link" href="#growth-points">三类成长点数</a>
                 <a class="text-link" href="#demon-lords">魔王种与正式魔王</a>
+              </p>
+            </section>
+            <section id="equipment" class="settings-panel" role="tabpanel" aria-labelledby="equipment-tab" tabindex="0" hidden>
+              <h3>形态与装备</h3>
+              <p class="field-intro">人形态有双手、铠甲、双腿、头饰、项链和戒指六个装备槽。化作兽形时，只留下后三件饰物。变为宠物形态时，所有装备都会卸下。</p>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#equipment-slots">查看装备槽与外观开关</a>
+                <a class="text-link" href="#equipment-performance">装备性能与维护</a>
+              </p>
+              <h4 class="quality-heading">武器与随附技能</h4>
+              <p class="field-intro">选择武器查阅技能。未装备武器时，角色默认拥有三段徒手连击。</p>
+              <div id="weapon-list" class="field-items"></div>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#weapon-skills">连击、格挡与施放条件</a>
+                <a class="text-link" href="#base-attributes">物理与魔法攻防属性</a>
+                <a class="text-link" href="#damage-resolution">单次伤害试算</a>
+              </p>
+            </section>
+            <section id="homestead" class="settings-panel" role="tabpanel" aria-labelledby="homestead-tab" tabindex="0" hidden>
+              <h3>家园与耕作</h3>
+              <p class="field-intro">一踏进家园，身后追赶的野外魔物便会止步。无论城镇还是玩家家园，所有单位都受安保庇护，处于无敌状态，无法攻击、索敌或主动摆出攻击姿态。</p>
+              <details class="archive-fold estate-notes">
+                <summary>购地、税款与永久产权</summary>
+                <div class="region-description">
+                  <p>在某国境内安家，须先向该国的地产商购买面积额度。除了高昂的地价，还要按家园面积缴税。所有势力都在晴空历的春季 30 日和秋季 30 日收税。首期按首次购地到下一收税日的间隔天数折算。收税日当天首次购地，等下次再缴整期税款。</p>
+                  <p>逾期未缴，每天按本次逾期开始时家园原始面积的 10% 向上取整没收，优先从非建筑区随机抽取。抽中建筑会连同全部占地一起没收。剩余地块不足一天的定额时全部收回，连续欠税最迟第 10 天收完。</p>
+                  <p>八星魔王可向组织申请在各国势力范围外购地。建在这些土地上的家园永久归玩家所有，免缴一切税费。</p>
+                </div>
+              </details>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#land-rights">购地与家园范围</a>
+                <a class="text-link" href="#land-tax">缴税与逾期没收</a>
+                <a class="text-link" href="#farming">开垦与浇水</a>
+                <a class="text-link" href="#buildings">家园建筑</a>
+              </p>
+              <h4 class="quality-heading">田间作物</h4>
+              <p class="field-intro">城镇商人出售种子和幼苗，也收购田里的出产。部分作物能按食谱烹调成各有不同功效的食物。选择图标可查阅各个生长阶段。</p>
+              <div id="crop-list" class="field-items"></div>
+              <h4 class="quality-heading">林木与木材</h4>
+              <div id="tree-list" class="field-items"></div>
+              <h4 class="quality-heading">农具</h4>
+              <div id="tool-list" class="field-items"></div>
+              <p class="settings-panel__link">
+                <a class="text-link" href="#crops">成熟期与复收对照</a>
+                <a class="text-link" href="#trees">伐木产量对照</a>
+                <a class="text-link" href="#farm-tools">农具与采矿概率</a>
               </p>
             </section>
           </section>
@@ -204,10 +289,13 @@
           <nav class="system-guide__nav" aria-label="系统策划目录">
             <a href="#growth-points">点数分配</a>
             <a href="#base-attributes">基础能力</a>
+            <a href="#movement">行进与游泳</a>
             <a href="#talent-board">天赋盘</a>
             <a href="#combat-resources">战斗资源</a>
             <a href="#status-effects">毒抗性与再生力</a>
             <a href="#medicines">恢复与治疗药品</a>
+            <a href="#equipment-slots">形态与装备槽</a>
+            <a href="#weapon-skills">武器与技能</a>
             <a href="#equipment-performance">装备性能</a>
             <a href="#damage-resolution">伤害与性能消耗</a>
             <a href="#race-affinity">种族好感度</a>
@@ -215,6 +303,8 @@
             <a href="#demon-summoning">恶魔召唤</a>
             <a href="#demon-lords">魔王种与魔王</a>
             <a href="#quality-ranks">品质与稀有度</a>
+            <a href="#calendar">晴空历</a>
+            <a href="#homestead-system">家园系统</a>
           </nav>
         </header>
         <section id="growth-points" class="system-guide__chapter" aria-labelledby="growth-points-title" tabindex="-1">
@@ -222,7 +312,7 @@
           <dl class="lore-definitions">
             <div>
               <dt>能力点</dt>
-              <dd>玩家自行分配给体能、魔素、速度、精准、幸运、生命力等基础能力。投入点数按各项能力的转换公式换算。以生命力为例，投入 1 点能力点可对应增加 10 点生命值。各项正式转换公式和系数待定。</dd>
+              <dd>玩家自行分配给体能、魔素、速度、精准、幸运、生命力、物理攻击力、魔法攻击力、物理防御力、魔法防御力等基础能力。投入点数按各项能力的转换公式换算。以生命力为例，投入 1 点能力点可对应增加 10 点生命值。各项正式转换公式和系数待定。</dd>
             </div>
             <div>
               <dt>天赋点</dt>
@@ -237,8 +327,12 @@
         <section id="base-attributes" class="system-guide__chapter" aria-labelledby="base-attributes-title" tabindex="-1">
           <h3 id="base-attributes-title">基础能力及其影响</h3>
           <dl class="lore-definitions">
-            <div><dt>体能</dt><dd>奔跑、跳跃、耕作、建设以及使用部分技能都会消耗体能。</dd></div>
+            <div><dt>体能</dt><dd>奔跑、极速、跳跃、耕作、建设以及使用部分技能都会消耗体能。<a class="text-link" href="#movement">陆上与水面消耗对照</a></dd></div>
             <div><dt>魔素</dt><dd>使用需要魔素的技能、魔法或特技时，消耗体内储存的魔素。</dd></div>
+            <div><dt>物理攻击力</dt><dd>角色造成物理伤害时，自身的物理攻击力计入伤害计算。</dd></div>
+            <div><dt>物理防御力</dt><dd>角色受到物理伤害时，自身的物理防御力计入伤害计算。</dd></div>
+            <div><dt>魔法攻击力</dt><dd>角色造成魔法伤害时，自身的魔法攻击力计入伤害计算。施放魔法所需的魔素另行判断。</dd></div>
+            <div><dt>魔法防御力</dt><dd>角色受到魔法伤害时，自身的魔法防御力计入伤害计算。</dd></div>
             <div><dt>速度</dt><dd>影响移动速度，可加快部分技能的施放、缩短其冷却时间，并提高部分闪避判定的概率。</dd></div>
             <div><dt>精准</dt><dd>通常影响战斗命中率，也可提高耕作、建设等行为的成功率。</dd></div>
             <div><dt>幸运</dt><dd>可提高部分命中率、闪避率与稀有掉落率，也可提高强化、打造和开宝箱时出现有利结果的概率，让部分按概率刷新的魔物更容易出现。</dd></div>
@@ -246,6 +340,28 @@
             <div><dt>毒抗性</dt><dd>降低每次中毒伤害，缩短中毒持续时间。<a class="text-link" href="#status-effects">中毒减免公式</a></dd></div>
             <div><dt>再生力</dt><dd>影响生命力、魔素、体能的每秒恢复，降低每次流血伤害并缩短流血持续时间。<a class="text-link" href="#status-effects">恢复与流血减免公式</a></dd></div>
           </dl>
+          <p class="guide-note">角色出生时就有少量物理攻击力、物理防御力、魔法攻击力和魔法防御力。四项都可分配能力点。结算伤害时，角色自身提供的攻防数值通常占比较小，主要加成来自<a class="text-link" href="#equipment-performance">装备</a>。<a class="text-link" href="#damage-resolution">查看伤害公式与试算</a></p>
+        </section>
+        <section id="movement" class="system-guide__chapter" aria-labelledby="movement-title" tabindex="-1">
+          <h3 id="movement-title">陆上行进与水面游泳</h3>
+          <p>行进分行走、奔跑、极速三档，飞行除外。角色进入河流或海洋，水深达到一定值时自动转为游泳，仍有三档速度可选。角色只能在水面游泳，无法潜入水下。</p>
+          <table class="equipment-examples travel-table">
+            <caption>同一角色、同一档位下，游泳速度减半，行进消耗的体能加倍。</caption>
+            <thead>
+              <tr><th scope="col">档位</th><th scope="col">陆上<span>体能消耗</span></th><th scope="col">游泳<span>体能消耗</span></th><th scope="col">游泳<span>速度</span></th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">行走</th><td>不消耗</td><td>不消耗</td><td>行走的 50%</td></tr>
+              <tr><th scope="row">奔跑</th><td>消耗体能</td><td>奔跑的 2 倍</td><td>奔跑的 50%</td></tr>
+              <tr><th scope="row">极速</th><td>快速消耗</td><td>极速的 2 倍</td><td>极速的 50%</td></tr>
+            </tbody>
+          </table>
+          <dl class="lore-definitions">
+            <div><dt>游泳资格</dt><dd>玩家控制的角色可入水游泳。其他单位中仅海族例外，包含鲛人、人鱼和海妖。海族的例外只涉及入水资格。</dd></div>
+            <div><dt>种族差异</dt><dd>各族的奔跑与极速体能消耗不同。游泳按本种族对应档位计算，行走档的零消耗翻倍后仍为零。</dd></div>
+            <div><dt>待定</dt><dd>触发游泳的水深、各档速度、各族消耗数值和体能耗尽后的处理尚未确定。图鉴记载的水生魔物习性如何在游戏内表现，仍需与入水限制核对。</dd></div>
+          </dl>
+          <p class="settings-panel__link"><a class="text-link" href="#water-modeling">河流与近海建模</a><a class="text-link" href="#world-rules">返回世界法则</a></p>
         </section>
         <section id="talent-board" class="system-guide__chapter" aria-labelledby="talent-board-title" tabindex="-1">
           <h3 id="talent-board-title">种族天赋盘</h3>
@@ -314,10 +430,43 @@
             <thead><tr><th scope="col">品质</th></tr></thead>
             <tbody></tbody>
           </table>
+          <div id="medicine-origins">
+            <h4 class="quality-heading">各国制药对照</h4>
+            <p>按产地列出已知的制药水平。标为「可制成」的药品，量产情况尚未明确。</p>
+            <dl class="lore-definitions"></dl>
+          </div>
+        </section>
+        <section id="equipment-slots" class="system-guide__chapter" aria-labelledby="equipment-slots-title" tabindex="-1">
+          <h3 id="equipment-slots-title">形态与装备槽</h3>
+          <p>同一单位切换形态时，以新形态的装备槽为准。新形态没有的槽位，其上已穿戴的装备会自动卸下。</p>
+          <table class="equipment-examples slot-table">
+            <thead><tr><th scope="col">形态</th><th scope="col">可用装备槽</th><th scope="col">切换时卸下</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">人形态</th><td>双手槽、铠甲槽、双腿槽、头饰槽、项链槽、戒指槽</td><td>无</td></tr>
+              <tr><th scope="row">兽形态</th><td>头饰槽、项链槽、戒指槽</td><td>双手、铠甲和双腿部位的装备</td></tr>
+              <tr><th scope="row">宠物形态</th><td>无</td><td>全部装备</td></tr>
+            </tbody>
+          </table>
+          <p>穿戴后，对应部位显示装备模型。设置中可按部位切换显示与隐藏，武器强制显示。隐藏外观时装备仍穿在身上。</p>
+          <p class="guide-note">卸下的装备如何存放、恢复原形态后是否自动穿回，以及<a class="text-link" href="#companion-forms">魔物同伴的进阶皮肤</a>对应哪种装备形态，均待确认。</p>
+        </section>
+        <section id="weapon-skills" class="system-guide__chapter" aria-labelledby="weapon-skills-title" tabindex="-1">
+          <h3 id="weapon-skills-title">武器与技能</h3>
+          <p>一套连击只占一个攻击技能。短时间内连续施放该技能，攻击姿态按段变化，各段有不同的动作和伤害。连击的衔接时限与各段伤害数值待定。</p>
+          <h4 class="quality-heading">随武器获得的技能</h4>
+          <dl id="weapon-catalog" class="lore-definitions item-definitions"></dl>
+          <p class="guide-note"><strong>徒手</strong>　未装备武器时，默认获得三段徒手攻击姿态的连击技能。</p>
+          <h4 class="quality-heading">已学技能的施放条件</h4>
+          <dl class="lore-definitions">
+            <div><dt>剑技与护卫技能</dt><dd>部分剑技必须装备剑类武器才能施放，部分护卫技能必须装备盾类装备才能施放。剑盾能否满足限定剑类的剑技，尚待确认。</dd></div>
+            <div><dt>魔法</dt><dd>大多数魔法对装备没有特殊要求。满足魔素等施放条件时，即使没有魔法武器也能施放，但缺少高额魔法攻击力加成，威力通常会明显降低。</dd></div>
+            <div><dt>剑术与魔法兼修</dt><dd>部分稀有宝剑能同时提高物理攻击力和魔法攻击力。佩剑时既可使用要求剑类武器的剑技，也能让不限定装备的魔法受益。</dd></div>
+          </dl>
+          <p class="settings-panel__link"><a class="text-link" href="#equipment">世界装备图录</a><a class="text-link" href="#professions">公会职业认定</a></p>
         </section>
         <section id="equipment-performance" class="system-guide__chapter" aria-labelledby="equipment-performance-title" tabindex="-1">
           <h3 id="equipment-performance-title">装备性能与外观</h3>
-          <p>每件装备有独立的装备性能，满值为 100%，维护后恢复至满值。若同一件装备同时提供攻击力与防御力，两项数值使用同一个发挥比例。角色自身的攻防数值不参与折算。</p>
+          <p>每件装备有独立的装备性能，满值为 100%，可在<a class="text-link" href="#buildings">铸铁台</a>维护至满值。同一件装备提供的物理攻击力、物理防御力、魔法攻击力和魔法防御力，分别按同一个发挥比例折算。角色自身的攻防数值不参与折算。</p>
           <div class="resource-formulas">
             <code>发挥比例 = 装备性能 × 60% + 40%</code>
             <code>该装备提供的攻击力 = 原始攻击力 × 发挥比例</code>
@@ -340,21 +489,33 @@
         </section>
         <section id="damage-resolution" class="system-guide__chapter" aria-labelledby="damage-resolution-title" tabindex="-1">
           <h3 id="damage-resolution-title">单次伤害与装备性能消耗</h3>
-          <p><var>A</var> 为攻击方总攻击力，<var>D</var> 为受击方总防御力。每次结算使用本次攻防双方的总值。两者均为 0 时，伤害为 0。</p>
+          <p>按本次伤害类型选取攻击方的总攻击力 <var>A</var> 和受击方的总防御力 <var>D</var>。各项总值都计入角色自身属性和装备按性能折算后的对应加成。</p>
+          <table class="equipment-examples">
+            <thead><tr><th scope="col">伤害类型</th><th scope="col">攻击方 <var>A</var></th><th scope="col">受击方 <var>D</var></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">物理伤害</th><td>总物理攻击力</td><td>总物理防御力</td></tr>
+              <tr><th scope="row">魔法伤害</th><td>总魔法攻击力</td><td>总魔法防御力</td></tr>
+            </tbody>
+          </table>
           <div class="resource-formulas"><code>伤害 = 2 × A² / (A + D)　（A + D &gt; 0）</code></div>
-          <p>攻防相等时，伤害等于攻击力。攻击力固定且大于 0 时，防御力越高，伤害越低。防御力为 0 时，伤害达到攻击力的 2 倍。</p>
+          <p>攻防相等时，伤害等于攻击力。两者均为 0 时，伤害为 0。攻击力固定且大于 0 时，防御力越高，伤害越低。防御力为 0 时，伤害为攻击力的 2 倍。</p>
           <h4 class="quality-heading">主动技能直接造成伤害时</h4>
           <p>每次直接伤害判定都扣减施放该技能的武器和受击方所有防具的性能。每件装备有各自的隐藏能耗，例如魔法杖的自身能耗远低于大剑。中毒、流血等状态（Buff）的持续伤害不触发性能消耗。</p>
           <div class="resource-formulas">
             <code>施放武器消耗 = 该武器自身能耗 * Mathf.Pow(1 - A / (A + D), 1.5)</code>
             <code>每件防具消耗 = 该防具自身能耗 * Mathf.Pow(1 - D / (A + D), 1.5)</code>
           </div>
-          <p>一次挥剑命中两名敌人，各结算一次伤害，武器就按两名敌人各自的防御力计算两次消耗。两名受击者的防具各按部位独立计算一次。范围魔法命中多个目标时同理。</p>
+          <p>一次挥剑对两名敌人分别造成物理伤害，武器按两名敌人各自的总物理防御力计算两次消耗。范围魔法对多个目标造成魔法伤害时，逐一取各目标的总魔法防御力。每名受击者的防具都按部位独立计算消耗。</p>
           <h4 class="quality-heading">单次直接伤害试算</h4>
-          <div class="damage-preview">
-            <label>总攻击力 A<input id="attack-total" type="number" min="0" step="any" value="100"></label>
-            <label>总防御力 D<input id="defense-total" type="number" min="0" step="any" value="100"></label>
+          <div class="rule-preview damage-preview" role="group" aria-label="物理伤害试算">
+            <label>总物理攻击力 A<input id="attack-total" type="number" min="0" step="any" value="100"></label>
+            <label>总物理防御力 D<input id="defense-total" type="number" min="0" step="any" value="100"></label>
             <output for="attack-total defense-total" id="damage-results"></output>
+          </div>
+          <div class="rule-preview damage-preview" role="group" aria-label="魔法伤害试算">
+            <label>总魔法攻击力 A<input id="magic-attack-total" type="number" min="0" step="any" value="100"></label>
+            <label>总魔法防御力 D<input id="magic-defense-total" type="number" min="0" step="any" value="100"></label>
+            <output for="magic-attack-total magic-defense-total" id="magic-damage-results"></output>
           </div>
           <p>例如，固定 D = 100，A 从 100 增至 101 时，伤害从 100 提升至约 101.50。</p>
           <p>消耗以各件装备自身能耗的百分比表示。试算结果最多显示两位小数，实际取整规则及攻防均为 0 时的装备性能消耗待定。</p>
@@ -393,6 +554,138 @@
           </ol>
           <h4 class="quality-heading">种族地位与身份</h4>
           <p>这里的底色表示族内地位或身份品质。公会职称与任务难度的字母等级只用于各自的评级。</p>
+        </section>
+        <section id="calendar" class="system-guide__chapter" aria-labelledby="calendar-title" tabindex="-1">
+          <h3 id="calendar-title">晴空历与四季</h3>
+          <p id="calendar-intro"></p>
+          <ol id="calendar-year" class="season-strip" aria-label="各季在一年中的起止天数与收税日"></ol>
+          <dl class="lore-definitions">
+            <div><dt>文献记法</dt><dd>文献统一写作「晴空历 xx年x季xx日」，例如「晴空历 825年春季15日」。直接用季节记日，不设月份。</dd></div>
+            <div><dt>换季与跨年</dt><dd>每季从第 1 日重新计日。冬季结束时年份递增，例如「晴空历 825年冬季30日」的次日是「晴空历 826年春季01日」。</dd></div>
+            <div><dt>收税日</dt><dd>各势力在春末、秋末统一征收境内家园税款，即每年春季 30 日和秋季 30 日，两次相隔 60 天。<a class="text-link" href="#land-tax">按购地日期试算首期税款</a></dd></div>
+          </dl>
+        </section>
+      </section>
+      <section id="homestead-system" class="system-guide" aria-labelledby="homestead-system-title" tabindex="-1">
+        <header class="system-guide__header">
+          <h2 id="homestead-system-title">家园系统</h2>
+          <p>城镇和玩家家园都为来访者提供庇护。玩家可在自己的地块上开田、建屋，种植作物和树木。</p>
+          <nav class="system-guide__nav" aria-label="家园系统目录">
+            <a href="#land-rights">安保与置地</a>
+            <a href="#land-tax">税款与没收</a>
+            <a href="#farming">耕作与浇水</a>
+            <a href="#crops">作物收成</a>
+            <a href="#trees">树木与木材</a>
+            <a href="#farm-tools">农具与采矿</a>
+            <a href="#buildings">家园建筑</a>
+          </nav>
+        </header>
+        <section id="land-rights" class="system-guide__chapter" aria-labelledby="land-rights-title" tabindex="-1">
+          <h3 id="land-rights-title">家园安保与土地使用</h3>
+          <p>城镇划定一定范围作为家园，通常以栅栏、围墙或护城河为界。玩家可在城镇家园范围以外建立自己的家园。家园面积按世界坐标对应的方格数计算。</p>
+          <p class="guide-note"><strong>安保状态</strong>　城镇家园与玩家家园享有相同保护。所有单位进入范围后均无敌，无法攻击或索敌，也不能主动进入攻击姿态。野外魔物无法追进家园。</p>
+          <dl class="lore-definitions">
+            <div><dt>国家势力范围内</dt><dd>境内地价高昂。玩家须先向该国的地产商购买面积额度，再在该国国土内开设相应面积的家园，并向所属势力<a class="text-link" href="#land-tax">定期缴税</a>。</dd></div>
+            <div><dt>国家势力范围外</dt><dd>成为<a class="text-link" href="#demon-lords">八星魔王</a>之一后，玩家可以选定各国势力范围之外的任意地块，向组织申请购地。购得土地后方可建立家园。此类家园永久归玩家所有，免缴一切税费。</dd></div>
+            <div><dt>开垦与建屋</dt><dd>地块须位于玩家自己拥有产权的家园内，地面平坦，且没有树木、花草。开垦耕地和修建房屋都须满足这些条件。</dd></div>
+          </dl>
+          <p class="guide-note">方格边长、具体地价及地块重叠时的处理待定。</p>
+        </section>
+        <section id="land-tax" class="system-guide__chapter" aria-labelledby="land-tax-title" tabindex="-1">
+          <h3 id="land-tax-title">境内家园税款与逾期没收</h3>
+          <p>在国家势力范围内建造家园，除购地费用外，玩家还须按家园面积向所属势力缴税。各势力在<a class="text-link" href="#calendar">晴空历</a>每年的<strong>春季 30 日、秋季 30 日</strong>统一收税，间隔 60 天。八星魔王在势力范围外建立的永久产权家园免缴一切税费，不适用以下规则。</p>
+          <h4 class="quality-heading">首期税款按购地时间折算</h4>
+          <p>整期税款按家园总面积核定。首期折算比例只看首次购地日与下一个收税日相隔多少天。开垦和建屋的时间、耕地与建筑的占地比例均不影响折算。</p>
+          <p><strong>收税日当天首次购地，当日不收税。</strong>下一收税日再缴满 60 天的整期税款。例如「晴空历 825年秋季30日」首次购地，到「晴空历 826年春季30日」首次缴税。</p>
+          <div class="resource-formulas">
+            <code>首期折算比例 = 首次购地日至下一收税日的间隔天数 ÷ 60</code>
+            <code>首期应缴税款 = 按家园总面积核定的整期税款 × 首期折算比例</code>
+          </div>
+          <div class="rule-preview tax-preview">
+            <fieldset>
+              <legend>首次购地日</legend>
+              <div class="calendar-date">
+                晴空历 <input aria-label="首次购地年份" id="purchase-year" type="number" min="1" step="1"> 年
+                <select aria-label="首次购地季节" id="purchase-season"></select>
+                <input aria-label="首次购地日数" id="purchase-day" type="number" min="1" max="30" step="1" value="15"> 日
+              </div>
+            </fieldset>
+            <output for="purchase-year purchase-season purchase-day" id="tax-results"></output>
+          </div>
+          <p>例如，「晴空历 825年春季15日」首次购地，到「晴空历 825年春季30日」相隔 15 天。即使一块地也没开垦，首期仍缴整期税款的 25%。试算比例最多显示两位小数，具体税额和税款取整方式待定。</p>
+          <h4 class="quality-heading">逾期未缴</h4>
+          <p>每日没收定额以本次逾期开始时的家园原始面积为准，整个逾期期间保持不变。连续欠税最迟第 10 天收回全部土地。因格数向上取整或整座建筑一并没收，也可能提前收完。</p>
+          <div class="resource-formulas">
+            <code>每日定额 = 向上取整（家园原始格数 × 10%）</code>
+            <code>当日目标 = 每日定额与当日没收前剩余格数中的较小值</code>
+          </div>
+          <dl class="lore-definitions">
+            <div><dt>每日没收</dt><dd>每天按固定定额没收。若剩余方格不足定额，则一次收完。例如，原有 100 格，每天没收 10 格，若没有因整座建筑而多收，第 10 天恰好收完。</dd></div>
+            <div><dt>随机抽取</dt><dd>先从非建筑区域随机抽取方格，包括种有作物的非建筑地块。若数量不足，再从建筑区剩余的方格中随机抽取。</dd></div>
+            <div><dt>整座没收</dt><dd>一旦抽中建筑占用的任一方格，整座建筑及其全部占地方格都被没收。当日没收数量达到或超过目标时停止抽取，实际没收面积可以超过 10%。</dd></div>
+            <div><dt>地块还原</dt><dd>所有被没收方格上的建筑、作物直接毁坏，地块恢复原始状态。</dd></div>
+          </dl>
+          <h4 class="quality-heading">单日没收试算</h4>
+          <p>首日可留空剩余面积。试算后续日期时，保留原始面积，填入当天没收前的剩余面积和其中的非建筑区格数。需要抽取建筑时，按抽中顺序填写每座建筑的占地格数，用逗号分隔，同一座只填一次。</p>
+          <div class="rule-preview land-preview">
+            <label>家园原始面积（格）<input id="land-area" type="number" min="0" step="1" value="101"></label>
+            <label>当日剩余面积（格）<input id="land-remaining" type="number" min="0" step="1" placeholder="留空按原始面积"></label>
+            <label>剩余非建筑区（格）<input id="land-unbuilt" type="number" min="0" step="1" value="6"></label>
+            <label>抽中建筑的占地（格）<input id="land-footprints" type="text" value="3，4" placeholder="如 3，4"></label>
+            <output for="land-area land-remaining land-unbuilt land-footprints" id="land-results"></output>
+          </div>
+          <p>例如，家园原有 101 格，每日定额为 11 格。首日没收 6 格非建筑用地，再抽中占地 3 格和 4 格的建筑，实际没收 13 格。次日剩余 88 格，没收目标仍为 11 格。</p>
+        </section>
+        <section id="farming" class="system-guide__chapter" aria-labelledby="farming-title" tabindex="-1">
+          <h3 id="farming-title">开垦、浇水与收成</h3>
+          <dl class="lore-definitions">
+            <div><dt>播种与栽植</dt><dd>向城镇商人购买种子或幼苗，在满足<a class="text-link" href="#land-rights">开垦条件</a>的地块上用锄头开出耕地，种下作物或树苗。</dd></div>
+            <div><dt>每日浇水</dt><dd>耕作期间每天都要浇水。当天未浇水，作物停止生长。连续 3 天未浇水，作物直接枯萎。</dd></div>
+            <div><dt>收获与复收</dt><dd>一次性作物成熟后只收获一次。多次性作物在达到收获上限前，每次采收后回到指定阶段，继续照料即可再次结果。</dd></div>
+            <div><dt>重新耕作</dt><dd>最后一次收获后留下枯萎苗，树木砍伐后留下木桩。用锄头清理残留物或缺水枯萎的作物后，才能重新耕作。</dd></div>
+            <div><dt>售卖与烹饪</dt><dd>收获的作物可以直接卖给商人换取金钱。部分作物也能按食谱在居住小屋的灶台上烹调成食物，不同食物通常有不同的作用。</dd></div>
+          </dl>
+          <p class="guide-note">各阶段所需天数、降雨能否代替浇水、树苗是否适用相同的缺水枯萎规则，以及具体食谱和食物效果待定。</p>
+        </section>
+        <section id="crops" class="system-guide__chapter" aria-labelledby="crops-title" tabindex="-1">
+          <h3 id="crops-title">作物生长与收成</h3>
+          <p>表中天数以每天浇水、持续生长为准。产量按单次收获列出，选择名称可查看图鉴。</p>
+          <table class="yield-table">
+            <thead><tr><th scope="col">作物</th><th scope="col">首次成熟</th><th scope="col">每次收获</th><th scope="col">生长阶段</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <h4 class="quality-heading">多次性作物的采收日程</h4>
+          <p>下列日程以生长满 1 天记作第 1 天，成熟当天采收为例。收获次数包含首收。</p>
+          <dl id="harvest-calendar" class="lore-definitions"></dl>
+        </section>
+        <section id="trees" class="system-guide__chapter" aria-labelledby="trees-title" tabindex="-1">
+          <h3 id="trees-title">树木生长与木材产量</h3>
+          <p>从城镇商人处购买树苗栽种。树木成熟后用斧头砍伐，留下的木桩用锄头清理。</p>
+          <ol id="tree-stages" class="growth-stages" aria-label="树木生长阶段"></ol>
+          <table class="yield-table">
+            <thead><tr><th scope="col">树种</th><th scope="col">成熟期</th><th scope="col">砍伐所得</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </section>
+        <section id="farm-tools" class="system-guide__chapter" aria-labelledby="farm-tools-title" tabindex="-1">
+          <h3 id="farm-tools-title">农具与采矿</h3>
+          <p>各项劳作须先装备对应农具。农具占用的装备槽尚待确定。</p>
+          <dl id="tool-catalog" class="lore-definitions item-definitions"></dl>
+          <h4 class="quality-heading">单次采矿的产出概率</h4>
+          <p>按出现概率由低到高排列。花岗岩与玄武岩同属小概率，具体掉率待定。</p>
+          <ul id="mining-yields" class="mining-yields"></ul>
+          <p class="settings-panel__link"><a class="text-link" href="#currencies">魔矿石的交易与用途</a></p>
+        </section>
+        <section id="buildings" class="system-guide__chapter" aria-labelledby="buildings-title" tabindex="-1">
+          <h3 id="buildings-title">家园建筑</h3>
+          <dl class="lore-definitions">
+            <div><dt>居住小屋</dt><dd>外观小巧，屋内别有洞天。可自由摆放家具，自带可睡眠休息的床和烹饪用的灶台。</dd></div>
+            <div><dt>仓库</dt><dd>存放各类物品。</dd></div>
+            <div><dt>铸铁台</dt><dd>修复与维护装备，维护后<a class="text-link" href="#equipment-performance">装备性能</a>恢复至 100%。</dd></div>
+            <div><dt>巨石矿</dt><dd>占地很大的石矿。建成后可用镐头持续开采，矿源不会枯竭。<a class="text-link" href="#farm-tools">查看矿石种类与概率</a></dd></div>
+            <div><dt>水井</dt><dd>可打水，也可给浇灌耕地的水壶补水。</dd></div>
+          </dl>
+          <p class="settings-panel__link"><a class="text-link" href="#homestead">世界家园图录</a><a class="text-link" href="#homestead-system">返回家园目录</a></p>
         </section>
       </section>
     </section>
@@ -436,6 +729,7 @@
       <section id="water-modeling" class="system-guide__chapter" aria-labelledby="water-modeling-title" tabindex="-1">
         <h2 id="water-modeling-title">河流与近海建模</h2>
         <p>河流需要建出河床，近海需要建出珊瑚礁底。河水与海水中，水底的可见度随水深平滑变化。浅处能看清河床和珊瑚礁，越往深处，水下细节越模糊。</p>
+        <p class="settings-panel__link"><a class="text-link" href="#movement">角色入水与水面游泳限制</a></p>
       </section>
       <section id="weather-rendering" class="system-guide__chapter" aria-labelledby="weather-rendering-title" tabindex="-1">
         <h2 id="weather-rendering-title">云图、天气与昼夜</h2>
@@ -444,7 +738,7 @@
           <div><dt>本地表现</dt><dd>仅在玩家角色周围渲染当地天气和昼夜光照。角色移动时，按所在区域的云况与世界时刻更新画面。</dd></div>
           <div><dt>暴风山顶</dt><dd>山顶终年维持暴风天气，即使山下放晴，山巅依然风雷交加。</dd></div>
         </dl>
-        <p class="settings-panel__link"><a class="text-link" href="#world-rules">查看世界的日期、昼夜与七种天气</a></p>
+        <p class="settings-panel__link"><a class="text-link" href="#calendar">晴空历与四季</a><a class="text-link" href="#world-rules">昼夜与七种天气</a></p>
       </section>
       <section id="technical-notes" class="system-guide__chapter" aria-labelledby="technical-notes-title" tabindex="-1">
         <h2 id="technical-notes-title">开发注意事项</h2>

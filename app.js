@@ -630,6 +630,8 @@ class EmpyreanAtlas {
     this.world = world;
     this.gallery = gallery;
     this.drawWorld();
+    this.drawCurrencies();
+    this.drawManaSources(atlas.realms);
     this.drawSettlementDirectory(atlas);
     this.drawLore(world.loreSections);
     // 设定检索与图鉴检索各自生效，切换时保留两处的阅读状态。
@@ -648,15 +650,17 @@ class EmpyreanAtlas {
     const settingSection = document.getElementById("world-background");
     // 从书签进入或使用前进后退时，先让目标分区参与布局。
     const revealHash = () => {
-      const panelId = window.location.hash.slice(1);
+      const target = document.getElementById(window.location.hash.slice(1));
+      const panel = target?.closest(".settings-panel");
+      if (!panel) return;
       // 控件的 aria-controls 与分区锚点一致。
-      const tab = this.settingTabs.find((item) => item.getAttribute("aria-controls") === panelId);
+      const tab = this.settingTabs.find((item) => item.getAttribute("aria-controls") === panel.id);
       if (!tab) return;
-      const panel = document.getElementById(panelId);
-      // 已显示的分区仍由浏览器负责原生锚点定位。
+      // 产地和遗迹链接直接展开对应的国家，保留其余名录的开合状态。
       const wasHidden = panel.hidden;
       this.selectSetting(tab);
-      if (wasHidden) panel.scrollIntoView({ behavior: "instant" });
+      if (target.matches("details.settlement-realm")) target.open = true;
+      if (wasHidden || target !== panel) target.scrollIntoView({ behavior: "instant" });
     };
     for (const [index, tab] of this.settingTabs.entries()) {
       tab.addEventListener("click", () => {
@@ -683,6 +687,12 @@ class EmpyreanAtlas {
     }
     revealHash();
     window.addEventListener("hashchange", revealHash);
+    // 手动收起后再访问同一国名时，浏览器不会再次触发 hashchange。
+    settingSection.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest('a[href^="#realm-"]');
+      if (link?.hash === window.location.hash) revealHash();
+    });
   }
 
   /**
@@ -752,6 +762,51 @@ class EmpyreanAtlas {
     document.getElementById(listId).replaceChildren(...cards);
   }
 
+  /** 货币条目和道具图鉴使用相同的图标与说明。 */
+  drawCurrencies() {
+    const { currencies, coinExchange, magicDevices } = this.world;
+    document.getElementById("coin-exchange").textContent = coinExchange;
+    const list = document.getElementById("currency-list");
+    for (const item of currencies) {
+      const card = atlasElement("article", "", "currency-card");
+      const button = atlasElement("button");
+      button.type = "button";
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-label", "查看" + item.name + "图鉴");
+      const icon = atlasElement("img");
+      icon.alt = "";
+      icon.src = item.pictures[0].src;
+      button.append(icon);
+      button.addEventListener("click", () => this.gallery.openRecord(item.name, button));
+      const text = atlasElement("div");
+      text.append(atlasElement("h4", item.name), atlasElement("p", item.role));
+      const usage = item.facts.find(([label]) => label === "用途");
+      if (usage) text.append(atlasElement("p", usage[1]));
+      card.append(button, text);
+      list.append(card);
+    }
+    document.getElementById("magic-devices").append(
+      atlasElement("h4", magicDevices.title), atlasElement("p", magicDevices.description)
+    );
+  }
+
+  /** 三处魔素源按所在国家关联名录，与各国档案共用同一份描述。 */
+  drawManaSources(realms) {
+    document.getElementById("mana-origin").textContent = this.world.manaOrigin;
+    const list = document.getElementById("mana-sites");
+    for (const site of this.world.manaSites) {
+      const realm = realms.find(({ id }) => id === site.realm);
+      const row = atlasElement("div");
+      const term = atlasElement("dt", site.title);
+      const link = atlasElement("a", realm.name, "text-link");
+      link.href = "#realm-" + realm.id;
+      term.append(link);
+      row.append(term, atlasElement("dd", site.description));
+      list.append(row);
+    }
+    this.drawRuleCards("mana-ecology", this.world.manaEcology);
+  }
+
   /**
    * 按地图归属展示各国城镇、独立据点和归属待定的聚落。
    * @param {object} atlas 邦域行旅图中的国家列表及完整据点名录。
@@ -764,11 +819,27 @@ class EmpyreanAtlas {
 
     const countries = atlasElement("div", "", "settings-directory");
     for (const realm of atlas.realms) {
+      const sites = sitesByRealm.get(realm.id);
+      const capital = sites.find((site) => site.kind === "capital");
+      const profile = this.world.realmProfiles[realm.id];
       const group = atlasElement("details", "", "archive-fold settlement-realm");
-      const name = atlasElement("summary", realm.name);
-      name.style.setProperty("--realm-color", realm.color);
-      const profile = atlasElement("p", this.world.realmProfiles[realm.id], "settlement-summary");
-      group.append(name, profile, this.drawSettlementEntries(sitesByRealm.get(realm.id), realm.capitalTitle));
+      group.id = "realm-" + realm.id;
+      group.style.setProperty("--realm-color", realm.color);
+      const heading = atlasElement("summary", "", "realm-heading");
+      heading.append(atlasElement("span", realm.name), atlasElement("small", profile.theme));
+      if (capital) {
+        // 以首府坐标取景，标题右侧展示该地的地形底图。
+        heading.style.setProperty("--terrain-position", capital.x + "% " + capital.y + "%");
+        heading.append(atlasElement("span", capital.name, "realm-capital"));
+      }
+      const content = atlasElement("div", "", "settlement-summary");
+      content.append(atlasElement("p", profile.overview));
+      const source = this.world.manaSites.find((site) => site.realm === realm.id);
+      if (source) content.append(atlasElement("p", source.description));
+      if (profile.craft) content.append(atlasElement("p", profile.craft.description));
+      content.append(atlasElement("p", profile.local));
+      if (profile.pharmacy) content.append(drawPharmacy(profile.pharmacy));
+      group.append(heading, content, this.drawSettlementEntries(sites, realm.capitalTitle));
       countries.append(group);
     }
     const independent = atlasElement("details", "", "archive-fold settlement-realm");
@@ -815,8 +886,36 @@ class EmpyreanAtlas {
   }
 
   /**
+   * 分布记录以大种族为题，每一支都能独立打开对应图鉴。
+   * @param {string} race 种族名。
+   * @returns {HTMLElement} 带分支插图的定义列表项。
+   */
+  drawLoreProfiles(race) {
+    const links = atlasElement("dd", "", "lore-profiles");
+    const profiles = this.gallery.profiles.filter((item) => item.race === race);
+    for (const profile of profiles) {
+      const button = atlasElement("button");
+      button.type = "button";
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-label", "查看" + profile.name + "图鉴");
+      const cover = profile.pictures[0];
+      if (cover) {
+        const image = atlasElement("img");
+        image.alt = "";
+        image.loading = "lazy";
+        image.src = cover.thumb;
+        button.append(image);
+      }
+      if (profiles.length > 1 || !cover) button.append(atlasElement("span", profile.name));
+      button.addEventListener("click", () => this.gallery.openRecord(profile.key, button));
+      links.append(button);
+    }
+    return links;
+  }
+
+  /**
    * 生成可检索的种族设定，并将共用条目同步到对应的系统方案章节。
-   * @param {Array<{title: string, systemChapter?: string, entries: Array<{title: string, description: string}>}>} sections 按阅读顺序排列的设定分组，systemChapter 为关联的系统章节 ID。
+   * @param {Array<{title: string, showProfiles?: boolean, systemChapter?: string, entries: Array<{title: string, description: string}>}>} sections 按阅读顺序排列的设定分组，systemChapter 为关联的系统章节 ID。
    */
   drawLore(sections) {
     // 文字设定目录，分组只在页面初始化时创建。
@@ -831,10 +930,16 @@ class EmpyreanAtlas {
         // 名称与释义一起筛选，保持定义列表的语义完整。
         const node = atlasElement("div");
         node.append(atlasElement("dt", entry.title), atlasElement("dd", entry.description));
+        if (section.showProfiles) {
+          const links = this.drawLoreProfiles(entry.title);
+          if (links.childElementCount) node.append(links);
+        }
         definitions.append(node);
         return { node, terms: normalizeAtlasText([section.title, entry.title, entry.description].join(" ")) };
       });
-      panel.append(atlasElement("summary", section.title), definitions);
+      const heading = atlasElement("summary", section.title);
+      if (section.showProfiles) heading.append(atlasElement("small", "选择插图查看图鉴", "lore-hint"));
+      panel.append(heading, definitions);
       list.append(panel);
       // 检索仅控制种族页的条目显隐，系统方案保留一份完整的定义列表。
       if (section.systemChapter) {
@@ -1027,8 +1132,9 @@ class AtlasGallery {
       }
     }
 
-    // 精确匹配已有种族标题，允许设定条目包含「族」后缀。
-    const lore = new Map(loreSections.flatMap((section) => section.entries)
+    // 同名图鉴已包含分布，立绘只额外引用其他设定和没有独立图鉴的族群总述。
+    const lore = new Map(loreSections.flatMap((section) => section.entries
+      .filter((entry) => !section.showProfiles || !this.records.has(entry.title)))
       .map((entry) => [entry.title, entry]));
     for (const item of illustrations) {
       const key = [item.race, item.group].join("/");
@@ -1397,6 +1503,44 @@ class AtlasGallery {
   }
 }
 
+// 沿用品质表的色阶，避免把研发成果当成市场上的量产品质。
+function drawPharmacy(records) {
+  const list = atlasElement("ul", "", "pharmacy-list");
+  const tones = document.querySelectorAll("#quality-ranks .quality-scale li");
+  for (const { grade, items, status } of records) {
+    const row = atlasElement("li");
+    const rank = atlasElement("strong", grade + "档");
+    rank.dataset.tone = tones[medicineGrades.indexOf(grade)].dataset.tone;
+    row.append(rank, atlasElement("span", items.join("、")), atlasElement("small", status));
+    list.append(row);
+  }
+  return list;
+}
+
+// 在图鉴建索引前汇入产地，按国家、药名或供应情况都能检索到相应药品。
+function renderMedicineOrigins(world, realms) {
+  const list = document.querySelector("#medicine-origins dl");
+  for (const realm of realms) {
+    const { pharmacy } = world.realmProfiles[realm.id];
+    if (!pharmacy) continue;
+    const row = atlasElement("div");
+    const term = atlasElement("dt");
+    const link = atlasElement("a", realm.name, "text-link");
+    link.href = "#realm-" + realm.id;
+    term.append(link);
+    const supply = atlasElement("dd");
+    supply.append(drawPharmacy(pharmacy));
+    row.append(term, supply);
+    list.append(row);
+    for (const { grade, items, status } of pharmacy) {
+      for (const name of items) {
+        const medicine = medicines.find((item) => item.name === name);
+        medicine.facts.push([realm.name, grade + "档 · " + status]);
+      }
+    }
+  }
+}
+
 // 药效表的列头直接打开对应图鉴，保留当前系统章节的阅读位置。
 function renderMedicineTable(gallery) {
   const table = document.querySelector(".medicine-table");
@@ -1425,10 +1569,197 @@ function renderMedicineTable(gallery) {
   });
 }
 
-function bindDamagePreview() {
-  const attack = document.getElementById("attack-total");
-  const defense = document.getElementById("defense-total");
-  const result = document.getElementById("damage-results");
+// 图录、技能表与收成表中的物品都指向同一份可检索的道具资料。
+function renderFieldGuide(world, gallery) {
+  function itemLink(item) {
+    const button = atlasElement("button", "", "item-link");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-label", "查看" + item.name + "图鉴");
+    const image = atlasElement("img");
+    image.alt = "";
+    image.loading = "lazy";
+    image.src = item.pictures[0].src;
+    button.append(image, atlasElement("span", item.name));
+    button.addEventListener("click", () => gallery.openRecord(item.name, button));
+    return button;
+  }
+
+  for (const [id, items] of [
+    ["weapon-list", world.weaponTypes], ["crop-list", world.crops],
+    ["tree-list", world.trees], ["tool-list", world.farmTools]
+  ]) {
+    const list = document.getElementById(id);
+    for (const item of items) {
+      const button = itemLink(item);
+      if (item.stages) {
+        const days = (item.repeat ? "首熟 " : "") + item.days + " 天";
+        button.append(atlasElement("small", days + " · " + item.amount + " " + item.unit));
+      }
+      list.append(button);
+    }
+  }
+
+  function describeItem(item, skills) {
+    const row = atlasElement("div");
+    const term = atlasElement("dt");
+    term.append(itemLink(item));
+    const description = atlasElement("dd", item.role);
+    for (const [label, text] of skills) {
+      const skill = atlasElement("p");
+      skill.append(atlasElement("strong", label), text);
+      description.append(skill);
+    }
+    row.append(term, description);
+    return row;
+  }
+  document.getElementById("weapon-catalog").append(...world.weaponTypes.map(item => describeItem(item, item.facts)));
+  document.getElementById("tool-catalog").append(...world.farmTools.map(item => describeItem(item, [])));
+  const minerals = document.getElementById("mining-yields");
+  for (const [name, chance] of world.miningYields) {
+    const item = atlasElement("li");
+    item.append(atlasElement("strong", name), atlasElement("span", chance));
+    minerals.append(item);
+  }
+
+  function drawStages(list, stages) {
+    for (const stage of stages) list.append(atlasElement("li", stage));
+  }
+  // 五种树木共用同一条生长轨迹，作物逐行显示各自的阶段。
+  drawStages(document.getElementById("tree-stages"), world.trees[0].stages);
+  const calendar = document.getElementById("harvest-calendar");
+  for (const [id, plants] of [["crops", world.crops], ["trees", world.trees]]) {
+    const body = document.querySelector("#" + id + " .yield-table tbody");
+    for (const plant of plants) {
+      const row = body.insertRow();
+      const name = atlasElement("th");
+      name.scope = "row";
+      name.append(itemLink(plant));
+      row.append(name);
+      const maturity = row.insertCell();
+      maturity.append(atlasElement("strong", plant.days + " 天"));
+      if (!plant.timber) maturity.append(atlasElement("small", plant.kind));
+      row.insertCell().textContent = plant.harvest;
+      if (!plant.timber) {
+        const stages = atlasElement("ol", "", "growth-stages");
+        drawStages(stages, plant.stages);
+        row.insertCell().append(stages);
+      }
+      if (!plant.repeat) continue;
+      // 成熟当天采收的示例，间隔只计入首收之后的各轮。
+      const example = atlasElement("div");
+      const note = atlasElement("dd", plant.renewal);
+      const dates = atlasElement("ol", "", "growth-stages harvest-days");
+      for (let i = 0; i < plant.repeat.limit; i++) {
+        dates.append(atlasElement("li", "第 " + (plant.days + i * plant.repeat.days) + " 天"));
+      }
+      note.append(dates);
+      example.append(atlasElement("dt", plant.name), note);
+      calendar.append(example);
+    }
+  }
+}
+
+// 季节条、购地日期与收税日共用晴空历。年内序号从春季第 1 日算起。
+function renderCalendar({ firstYear, lastYear, seasons, daysPerSeason }) {
+  const yearDays = seasons.length * daysPerSeason;
+  document.getElementById("calendar-intro").textContent =
+    `所有势力统一使用晴空历。本段历史发生在晴空历 ${firstYear} 年至 ${lastYear} 年之间。一年依次为春、夏、秋、冬四季，每季 ${daysPerSeason} 天，全年 ${yearDays} 天。`;
+  const strip = document.getElementById("calendar-year");
+  const year = document.getElementById("purchase-year");
+  const season = document.getElementById("purchase-season");
+  const day = document.getElementById("purchase-day");
+  const output = document.getElementById("tax-results");
+  const taxDates = [];
+  seasons.forEach(({ name, taxAtEnd }, index) => {
+    const end = (index + 1) * daysPerSeason;
+    const item = atlasElement("li");
+    item.append(atlasElement("strong", name), atlasElement("span", "年内第 " + (end - daysPerSeason + 1) + "–" + end + " 天"));
+    if (taxAtEnd) {
+      item.append(atlasElement("small", daysPerSeason + " 日收税"));
+      taxDates.push({ name, end });
+    }
+    strip.append(item);
+    season.add(new Option(name, index));
+  });
+  year.value = firstYear;
+  day.max = daysPerSeason;
+  const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
+  function update() {
+    const y = year.valueAsNumber;
+    const d = day.valueAsNumber;
+    if (!Number.isSafeInteger(y) || y < 1 || !Number.isInteger(d) || d < 1 || d > daysPerSeason) {
+      output.textContent = "请填入正整数年份，每季日期为 1 至 " + daysPerSeason + " 日。";
+      return;
+    }
+    // 收税日当天首次购地不征收，秋末及之后顺延至次年春末。
+    const start = season.selectedIndex * daysPerSeason + d;
+    const next = taxDates.find(date => date.end > start) ?? taxDates[0];
+    const nextYear = next.end <= start;
+    const days = next.end - start + (nextYear ? yearDays : 0);
+    const date = "晴空历 " + (nextYear ? y + 1 : y) + "年" + next.name + daysPerSeason + "日";
+    output.replaceChildren(
+      atlasElement("span", "首次征税 · " + date),
+      atlasElement("span", "相隔 " + days + " 天"),
+      atlasElement("strong", "首期缴纳整期税款的 " + percent.format(days / 60))
+    );
+  }
+  for (const input of [year, season, day]) input.addEventListener("input", update);
+  update();
+}
+
+// 本次逾期按原始面积固定每日定额。整座建筑多收的格数只影响余额。
+function bindLandPreview() {
+  const area = document.getElementById("land-area");
+  const remaining = document.getElementById("land-remaining");
+  const unbuilt = document.getElementById("land-unbuilt");
+  const footprints = document.getElementById("land-footprints");
+  const output = document.getElementById("land-results");
+  function update() {
+    const original = area.valueAsNumber;
+    const total = remaining.value === "" && !remaining.validity.badInput ? original : remaining.valueAsNumber;
+    const free = unbuilt.valueAsNumber;
+    if (![original, total, free].every(Number.isSafeInteger) || free < 0 || total < free || original < total) {
+      output.textContent = "格数须为非负整数。剩余面积不能超过原始面积，非建筑区不能超过剩余面积。";
+      return;
+    }
+    const quota = Math.ceil(original / 10);
+    const target = Math.min(total, quota);
+    const fields = Math.min(free, target);
+    // 剩余地块全部收回时，无须逐座输入建筑占地。
+    let taken = target === total ? total : fields;
+    footprints.disabled = taken === target;
+    const sizes = footprints.value.normalize("NFKC").split(/[、,\s]+/u).filter(Boolean);
+    for (const size of sizes) {
+      if (taken >= target) break;
+      const count = Number(size);
+      if (!/^\d+$/.test(size) || count < 1 || count > total - taken) {
+        output.textContent = "每座建筑占地须为正整数，且不能超过剩余建筑区的面积。";
+        return;
+      }
+      taken += count;
+    }
+    output.replaceChildren(
+      atlasElement("span", "当日目标 " + target + " 格"),
+      atlasElement("span", "非建筑区 " + fields + " 格"),
+      atlasElement("span", "建筑区 " + (taken - fields) + " 格")
+    );
+    if (taken < target) {
+      output.append(atlasElement("span", "还差 " + (target - taken) + " 格，请补充下一座建筑的占地。"));
+      return;
+    }
+    const balance = total - taken;
+    output.append(atlasElement("strong", "实际没收 " + taken + " 格"), atlasElement("span", "剩余 " + balance + " 格"));
+    if (balance > 0) output.append(atlasElement("span", "次日若仍欠税，目标 " + Math.min(quota, balance) + " 格"));
+  }
+  for (const input of [area, remaining, unbuilt, footprints]) input.addEventListener("input", update);
+  update();
+}
+
+// 两类伤害沿用同一公式，各自读取本组的攻击力和防御力。
+function bindDamagePreview(preview) {
+  const [attack, defense] = preview.querySelectorAll("input");
+  const result = preview.querySelector("output");
   const format = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
   function update() {
     const a = attack.valueAsNumber;
@@ -1456,13 +1787,17 @@ function bindDamagePreview() {
   update();
 }
 
-// 先建立图鉴索引，地图和设定再绑定各自的入口。
+// 先整理产地并建立图鉴索引，地图和设定再绑定各自的入口。
+renderMedicineOrigins(window.empyreanAtlasData.world, window.JOURNEY_ATLAS.realms);
 const atlasGallery = new AtlasGallery(window.empyreanAtlasData.groups, window.empyreanCharacterCatalog,
   window.empyreanAtlasData.world.loreSections);
 new WorldMap(window.empyreanAtlasData.world.maps, window.JOURNEY_ATLAS);
 new EmpyreanAtlas(window.empyreanAtlasData.world, atlasGallery, window.JOURNEY_ATLAS);
 renderMedicineTable(atlasGallery);
-bindDamagePreview();
+renderFieldGuide(window.empyreanAtlasData.world, atlasGallery);
+renderCalendar(window.empyreanAtlasData.world.calendar);
+bindLandPreview();
+document.querySelectorAll(".damage-preview").forEach(bindDamagePreview);
 // 规则正文填充完毕后再定位栏目锚点，避免前文增高将目标章节推到屏幕外。
 new LibraryNavigation();
 new WorldSectionNavigation();
