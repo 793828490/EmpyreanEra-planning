@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { lstatSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createContext, runInContext } from "node:vm";
+
+function verifyLibrary(){
+  // 限定为本工程的数据与正文脚本。校验不依赖浏览器，也不需要联网。
+  const root=fileURLToPath(new URL("../", import.meta.url));
+  const path=name=>join(root,name);
+  const context=createContext({window:{}});
+  for (const file of ["data.js","assets/map/journey-atlas.js","places.js","species.js","rules.js","library.js"]) {
+    runInContext(readFileSync(path(file),"utf8"),context,{filename:file});
+  }
+  const {ReferenceBook:book,SPECIES:species}=context.window;
+  const {world,atlas,sites,people,parents,realms,notes,landmarks,rules}=book;
+  const source=JSON.parse(readFileSync(path("assets/map/atlas.json"),"utf8").replace(/^\uFEFF/,""));
+  const art=new Set();
+  function asset(name) {
+    assert(!name.includes("..") && !name.includes("\\") && !name.startsWith("/"),`非法资源名 ${name}`);
+    const file=path("assets/"+name);
+    const info=lstatSync(file);
+    assert(info.isFile() && info.size>0,`缺少有效文件 ${name}`);
+    art.add(name);
+    return file;
+  }
+  function fields(entry,keys,label) {
+    for (const key of keys.split(" ")) {
+      assert(typeof entry?.[key]==="string" && entry[key].trim(),`${label} 缺少 ${key}`);
+    }
+  }
+  function unique(ids,label) {
+    assert.equal(new Set(ids).size,ids.length,`${label} 编号重复`);
+  }
+  function slug(id){
+    assert.match(id,/^[a-z0-9]+(?:-[a-z0-9]+)*$/,`资料编号格式错误 ${id}`);
+  }
+
+  // 子种族与个体使用同一个字段标准，个体只从所属子种族进入。
+  const entries=species.flatMap(entry=>[entry,...(entry.individuals||[])]);
+  unique(entries.map(entry=>entry.id),"图鉴");
+  unique(entries.filter(entry=>!entry.representative).map(entry=>entry.image),"图鉴原图");
+  for(const entry of entries) {
+    fields(entry,"id name family summary habitat traits behavior use image alt",entry.id);
+    slug(entry.id);
+    assert(Array.isArray(entry.sites),`${entry.name} 缺少据点列表`);
+    unique(entry.sites,entry.name);
+    for(const site of entry.sites) assert(sites.has(site),`${entry.name} 引用了未知地点 ${site}`);
+    for(const note of entry.notes||[]) fields(note,"title description",entry.name);
+    if(parents.has(entry.id)) assert.equal(entry.family,parents.get(entry.id).family,`${entry.name} 的图鉴分类有误`);
+    if(entry.representative) {
+      const person=people.get(entry.representative);
+      assert.equal(parents.get(entry.representative),entry,`${entry.name} 的形象代表须属于该子种族`);
+      assert(entry.image===person.image && entry.version===person.version,`${entry.name} 须与形象代表共用原图及版本`);
+    }
+    assert.match(entry.image,/^[a-z0-9-]+\.(jpg|png|webp)$/i);
+    const file=asset("species/"+entry.image);
+    if(entry.version) {
+      const version=createHash("sha256").update(readFileSync(file)).digest("hex").slice(0,12);
+      assert.equal(entry.version,version,`${entry.name} 原图已变化，请先核对来源和形态，再同步 species.js 中的 version`);
+    }
+  }
+  const storm=people.get("storm-dragon");
+  assert.equal(parents.get(storm?.id)?.id,"dragon","暴风龙须登记为龙族个体");
+  assert.equal(people.get("dragon").representative,storm.id,"龙族应以暴风龙为形象代表");
+  assert.equal(storm.image,"25.jpg","请核对项目中的暴风龙原图");
+  assert(storm.version,"暴风龙原图须保留内容版本号");
+
+  // 对照制图数据，避免只改 atlas.json 却未更新网页路网。
+  for (const [key,records] of [["sites",source.sites],["realms",source.realms],["junctions",source.junctions],["routes",source.roads]]) {
+    assert.equal(atlas[key].length,records.length,`行旅图 ${key} 数量变化，请重新导出`);
+    atlas[key].forEach((entry,index)=>{
+      for(const [field,value] of Object.entries(entry)) {
+        if(field==="x" || field==="y") assert(value>=0 && value<=100,`${entry.name} 超出地图边界`);
+        else assert.equal(value,records[index][field],`行旅图 ${key} 的 ${entry.name} 需重新导出 ${field}`);
+      }
+    });
+  }
+  unique(atlas.realms.map(entry=>entry.id),"国家");
+  const stops=[...atlas.sites,...atlas.junctions].map(x=>x.id);
+  unique(stops,"城镇与路口");
+  for (const road of atlas.routes) {
+    assert(stops.includes(road.from) && stops.includes(road.to) && road.from!==road.to,`${road.name} 的起止点有误`);
+    assert(Object.hasOwn(atlas.roads,road.kind),`${road.name} 缺少道路图例`);
+  }
+  for (const realm of realms.values()) {
+    assert(world.realmProfiles[realm.id],`${realm.name} 缺少文化设定`);
+    assert.equal(atlas.sites.filter(s=>s.realm===realm.id && s.kind==="capital").length,1,`${realm.name} 需指定一处首府`);
+  }
+  unique(world.regions.map(entry=>entry.id),"地域");
+  const occupied=world.regions.flatMap(area=>area.sites);
+  unique(occupied,"所属地域中的城镇");
+  for(const area of world.regions) {
+    fields(area,"id name zone overview",area.id);
+    for(const id of area.sites) assert(sites.has(id),`${area.name} 引用了未知据点 ${id}`);
+    for(const id of [...area.species,...(area.reports||[])]) assert(people.has(id),`${area.name} 引用了未知图鉴 ${id}`);
+  }
+  for(const site of sites.values()) {
+    slug(site.id);
+    assert(site.realm===0 || site.realm===null || realms.has(site.realm),`${site.name} 的归属有误`);
+    assert(occupied.includes(site.id) && world.siteProfiles[site.id],`${site.name} 缺少地域或文化资料`);
+    fields(notes[site.id],"function layout landmark detail approach",site.name);
+    asset(`settlements/index/${site.id}.webp`);
+  }
+  for(const art of landmarks) assert(sites.has(art.site),`${art.title} 缺少关联据点`);
+  const scenes=[...atlas.sites,...landmarks].map(record=>record.id);
+  unique(scenes,"场景设定图");
+  for(const id of scenes) {
+    slug(id);
+    asset(`settlements/${id}.webp`);
+    asset(`settlements/thumbs/${id}.webp`);
+  }
+  for(const map of world.maps) asset("map/"+map.image);
+  asset("map/settlement-stickers.svg");
+  unique(book.meta.map(entry=>entry.id),"目录");
+  for(const [section,page] of Object.entries(rules.aliases)) assert(book.pages.has(page),`${section} 缺少正文 ${page}`);
+  for(const entry of [...world.currencies,...world.medicines,...world.crops,...world.trees,...world.farmTools,...world.weaponTypes]) {
+    const [name,id]=entry.pictures[0].src.replace("./assets/","").split("#");
+    assert(readFileSync(asset(name),"utf8").includes(`id="${id}"`),`${entry.name} 的图标缺失`);
+  }
+  console.log(`校验通过 · ${species.length} 个子种族、${parents.size} 个独立个体、${sites.size} 处聚落、${landmarks.length} 张地标图、${rules.pages.length} 篇规则与技术文档`);
+  return art;
+}
+
+export const libraryAssets = verifyLibrary();

@@ -1,2232 +1,627 @@
-/* 两款展示字只加载标题和标签用字；正文及新增字形使用设备上的中文字体。 */
+/* 开发资料库以正文、地图和设定图为主。印刷风格标题与屏幕正文分别排印。 */
 @font-face {
-  font-family: "Atlas XiaoWei";
+  font-family: "Qingkong Song";
   src: url("./assets/fonts/display.woff2") format("woff2");
+  font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
-@font-face {
-  font-family: "Atlas HuangYou";
-  src: url("./assets/fonts/tabs.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-
-/* 标题用刻印感的字形，页签用窄笔画，长文与输入控件使用清晰的黑体。 */
 :root {
-  color-scheme: dark;
-  --ink: #0b151e;
-  --ink-deep: #08121a;
-  --panel: #11212d;
-  --panel-raised: #162935;
-  --text: #ebf2f1;
-  --muted: #aebfca;
-  --gold: #e2c99a;
-  --teal: #8dd5cf;
-  --line: #29414c;
-  --font-display: "Atlas XiaoWei", "STZhongsong", "Songti SC", "Noto Serif CJK SC", serif;
-  --font-tab: "Atlas HuangYou", "DengXian", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-body: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-meta: "SFMono-Regular", Consolas, var(--font-body);
-  --shell-width: 1344px;
-  /* 正文锚点与左侧目录的起始线，均避开吸顶主导航。 */
-  --reading-offset: 5.75rem;
-  font-family: var(--font-body);
-  background: var(--ink);
-  color: var(--text);
-  font-synthesis: none;
-  line-height: 1.65;
-}
-
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; min-width: 0; }
-body:has(dialog[open]) { overflow: hidden; }
-img { display: block; max-width: 100%; }
-button, input { font: inherit; }
-a { color: inherit; }
-h1, h2, h3, h4, p { margin: 0; }
-/* 锚点跳转时为顶端的栏目导航留出空间。 */
-section[id], div[id], main[id] { scroll-margin-top: var(--reading-offset); }
-[hidden] { display: none !important; }
-
-:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 4px;
-}
-
-.shell {
-  width: min(var(--shell-width), calc(100% - clamp(2rem, 9vw, 9rem)));
-  margin-inline: auto;
-}
-
-.visually-hidden, .skip-link:not(:focus) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.skip-link:focus {
-  position: fixed;
-  z-index: 10;
-  top: 1rem;
-  left: 1rem;
-  padding: .6rem 1rem;
-  color: var(--ink);
-  background: var(--gold);
-}
-
-h2 {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2rem, 4vw, 3.3rem);
-  line-height: 1.25;
-  letter-spacing: .065em;
-}
-
-.text-link {
-  width: fit-content;
-  color: var(--teal);
-  text-underline-offset: .3em;
-  text-decoration-thickness: 1px;
-}
-
-.text-link:hover { color: var(--gold); }
-
-/* 站点标志取罗盘轮廓，导航在小屏仍保留独立点击区。 */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: linear-gradient(180deg, #152630, var(--ink-deep));
-  border-bottom: 1px solid #42514e;
-}
-
-.site-header__inner {
-  min-height: 4.65rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.site-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: .95rem;
-  min-height: 2.75rem;
-  color: var(--gold);
-  text-decoration: none;
-  font-family: var(--font-display);
-  font-size: 1.28rem;
-  font-weight: 400;
-  letter-spacing: .13em;
-  white-space: nowrap;
-}
-
-.site-mark {
-  position: relative;
-  width: 1.15rem;
-  height: 1.15rem;
-  flex: 0 0 auto;
-  border: 1px solid currentColor;
-  transform: rotate(45deg);
-}
-
-.site-mark::before {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border: 1px solid currentColor;
-}
-
-.site-mark::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  background: currentColor;
-}
-
-/* 各栏目排成独立铭牌，悬停描边，选中时点亮整块铭牌。 */
-.site-nav { display: flex; align-items: center; gap: clamp(.3rem, .85vw, .8rem); }
-
-.site-nav a {
-  position: relative;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: .65em;
-  min-width: clamp(5.8rem, 9vw, 8rem);
-  min-height: 2.75rem;
-  padding: .48rem clamp(.75rem, 1.65vw, 1.6rem);
-  border: 1px solid #42565c;
-  border-radius: .21rem;
-  background: linear-gradient(160deg, #21343e, #13232c);
-  color: #d3dedc;
-  box-shadow: inset 0 1px #ffffff0d, 0 2px #050d13;
-  text-decoration: none;
-  font: 400 1.14rem/1.25 var(--font-tab);
-  letter-spacing: .1em;
-  white-space: nowrap;
-  transition: transform .15s ease-out, border-color .15s ease-out;
-}
-
-.site-nav a::before {
-  content: "";
-  width: .4em;
-  height: .4em;
-  border: 1px solid currentColor;
-  transform: rotate(45deg);
-}
-
-.site-nav a:hover {
-  border-color: #bba477;
-  transform: translateY(-1px);
-}
-
-/* 金色实底、填实的菱形与下沿指针共同标示当前栏目。 */
-.site-nav a[aria-current="page"] {
-  border-color: #f3d9a7;
-  background: linear-gradient(155deg, #f7e7c2 0%, #e3c38b 62%, #c8a269 100%);
-  color: #26251f;
-  box-shadow: inset 0 0 0 2px #ead0a1, inset 0 0 0 3px #947848, 0 3px #715a37, 0 5px 12px #0005;
-}
-.site-nav a[aria-current="page"]::before { background: currentColor; }
-.site-nav a[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  border: .34rem solid transparent;
-  border-top-color: #dec08a;
-}
-.site-nav a:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 3px;
-}
-
-.library-page { min-height: 65vh; padding-block: clamp(3rem, 8vw, 7rem); }
-.library-page h1 { margin: 0 0 .75rem; font: 400 clamp(2rem, 5vw, 4rem)/1.2 var(--font-display); }
-.library-page p { color: var(--muted); }
-.library-empty { margin-top: 2rem; padding: 1.25rem 0; border-block: 1px solid var(--line); }
-
-/* 系统策划与技术方案共用文档面板和章内目录。 */
-.system-guide {
-  display: grid;
-  gap: clamp(1rem, 2.3vw, 2rem);
-  margin-top: clamp(1.5rem, 3vw, 2.75rem);
-}
-
-.system-guide__header, .system-guide__chapter {
-  min-width: 0;
-  padding: clamp(1rem, 3vw, 2rem);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-}
-
-.system-guide__header {
-  background: linear-gradient(125deg, #243b40, var(--panel) 68%);
-  border-top-color: #8e7953;
-}
-
-.system-guide__header h2 {
-  color: #fff0d3;
-  font-size: clamp(1.55rem, 3.1vw, 2.65rem);
-  letter-spacing: .04em;
-}
-
-.system-guide__nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  margin-top: 1rem;
-}
-
-.system-guide__nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.55rem;
-  padding: .3rem .75rem;
-  background: var(--ink-deep);
-  border: 1px solid #3c595f;
-  border-radius: 4px;
-  color: var(--teal);
-  font-size: .9rem;
-  text-decoration: none;
-}
-
-.system-guide__nav a:hover { color: var(--gold); border-color: var(--gold); }
-.system-guide__chapter { background: linear-gradient(155deg, #142631, #0d1b24 16rem); }
-.system-guide__chapter :is(h2, h3) {
-  margin-bottom: .75rem;
-  color: #fff0d3;
-  font: 400 clamp(1.3rem, 2.4vw, 1.82rem)/1.35 var(--font-display);
-}
-.system-guide__chapter > p { max-width: 65em; }
-.system-guide__chapter > p + p { margin-top: .55rem; }
-.system-guide__chapter .lore-definitions { margin: .85rem 0 0; padding-inline: 0; }
-.system-guide__chapter .lore-definitions > div:last-child { padding-bottom: 0; }
-.system-guide__resource-rules { margin-top: 1rem; }
-
-/* 品质色从白到暗金依次排列。每档使用同色系的底色、亮边和字色。 */
-.quality-heading { margin: 1.5rem 0 .35rem; color: var(--gold); }
-.quality-scale {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: clamp(.3rem, .8vw, .7rem);
-  margin: 1rem 0;
-  padding: 0;
-  list-style: none;
-}
-[data-tone="white"]     { --tone: #576978; --glint: #dbebf5; }
-[data-tone="green"]     { --tone: #186550; --glint: #96efbf; }
-[data-tone="blue"]      { --tone: #225492; --glint: #a4d6ff; }
-[data-tone="purple"]    { --tone: #643797; --glint: #e1bcff; }
-[data-tone="orange"]    { --tone: #9c481c; --glint: #ffbd7d; }
-[data-tone="red"]       { --tone: #932a42; --glint: #ffadad; }
-.quality-scale li {
-  display: grid;
-  justify-items: center;
-  gap: .25rem;
-  padding: .85rem .25rem;
-  border: 1px solid var(--tone);
-  border-top: 2px solid var(--glint);
-  border-radius: 4px;
-  background: linear-gradient(135deg, #ffffff0c 26%, transparent 26%),
-    linear-gradient(165deg, var(--tone), #08121ae6 125%), var(--tone);
-  color: var(--glint);
-  font-size: .92rem;
-}
-/* 切面菱形与主导航的图案呼应，字母单独标明每个等级。 */
-.quality-scale li::before {
-  content: "";
-  width: .62rem;
-  height: .62rem;
-  margin: .15rem 0 .4rem;
-  transform: rotate(45deg);
-  border: 1px solid currentColor;
-  background: conic-gradient(currentColor, var(--tone), currentColor, var(--tone), currentColor);
-}
-.quality-scale strong {
-  color: #fff9ed;
-  font: 700 clamp(1.1rem, 2.2vw, 1.6rem)/1.25 Georgia, serif;
-  letter-spacing: .06em;
-  white-space: nowrap;
-}
-
-/* 暗金用近黑底承托金属镶边，亮金集中在双边、菱形和等级字样上。 */
-[data-tone="dark-gold"] { --tone: #07080d; --glint: #ffe497; }
-.quality-scale [data-tone="dark-gold"] {
-  border: 2px solid transparent;
-  background:
-    linear-gradient(135deg, #181b25 0%, #0c0d14 32%, #040509 33%, #0a0b11 100%) padding-box,
-    linear-gradient(125deg, #fff6c9, #f3b736 24%, #fff2a8 46%, #ce8b22 64%, #ffe488 83%, #fff4c1) border-box;
-  box-shadow: inset 0 0 0 3px #030409, inset 0 0 0 4px #dcaa48, 0 0 10px #ffc44322;
-}
-.quality-scale [data-tone="dark-gold"]::before {
-  background: conic-gradient(#ffefb1, #ac6818, #fff7d7, #e6a531, #ffefb1);
-  box-shadow: 0 0 7px #ffcd5f6b;
-}
-.quality-scale [data-tone="dark-gold"] strong { color: #ffda73; }
-
-/* 技术方案封面复用世界地形图，左侧渐暗以衬托画风说明。 */
-.technology-guide {
-  margin-top: 0;
-  padding-top: clamp(1.25rem, 3vw, 3rem);
-}
-.technology-cover {
-  padding: clamp(1.25rem, 4vw, 3.75rem);
-  background:
-    linear-gradient(95deg, #08121afa 5%, #102431ed 36%, #0c1d2aaa 64%, #08121a26),
-    url("./assets/map/晴空纪-地形.png") center 42% / cover;
-}
-.technology-cover h1 { color: #fff2d7; }
-.technology-cover p { max-width: 40em; color: #e2ecec; line-height: 1.85; text-wrap: balance; }
-.technology-cover p + p { margin-top: .35rem; }
-.technology-cover strong { color: var(--gold); }
-.technology-cover .system-guide__nav { margin-top: 1.4rem; }
-
-/* 按由近到远的顺序对照地形精度，窄屏沿用相同阅读顺序。 */
-.terrain-levels {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin: 1rem 0;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  overflow: clip;
-  background: var(--line);
-}
-.terrain-levels > div { padding: .85rem 1rem; background: var(--ink-deep); }
-.terrain-levels dt { color: var(--teal); font-weight: 650; }
-.terrain-levels dd { margin: .2rem 0 0; }
-
-/* 资源恢复和装备性能共用公式排版，手机端自然换行以保留完整公式。 */
-.resource-formulas {
-  display: grid;
-  gap: .35rem;
-  margin-block: .75rem;
-  padding: .65rem .8rem;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--ink-deep);
-  color: #fff0d3;
-}
-
-.resource-formulas code {
-  font-family: var(--font-meta);
-  font-size: .87rem;
-  overflow-wrap: anywhere;
-}
-
-/* 窄屏优先在计算项和表头词组之间换行，保留完整的属性名。 */
-.equipment-examples thead span {
-  display: inline-block;
-  max-width: 100%;
-}
-
-/* 单件装备的折算示例按行对照，数字等宽，性能与发挥比例分别标示。 */
-.equipment-examples {
-  width: 100%;
-  margin: 1.2rem 0 .9rem;
-  border-collapse: collapse;
-  table-layout: fixed;
-  background: var(--ink-deep);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-.equipment-examples caption { margin-bottom: .6rem; color: var(--gold); text-align: left; }
-.equipment-examples :is(th, td) { padding: .55rem .25rem; border: 1px solid var(--line); }
-.equipment-examples thead th { background: var(--panel-raised); color: var(--teal); text-wrap: balance; }
-.equipment-examples tbody th { font-weight: 400; color: var(--muted); }
-#equipment-performance tbody td:first-of-type { color: var(--gold); font-weight: 650; }
-#damage-resolution .equipment-examples th:first-child { width: 26%; }
-
-.medicine-table tbody th {
-  color: var(--glint);
-  background: linear-gradient(110deg, var(--tone), var(--ink-deep) 92%);
-  border-left: 3px solid var(--glint);
-}
-.medicine-table tbody tr:hover { background: var(--panel-raised); }
-.medicine-table thead th:has(button) { vertical-align: top; }
-.medicine-table button {
-  display: grid;
-  justify-items: center;
-  gap: .25rem;
-  width: 100%;
-  background: none;
-  border: 0;
-  padding: 0;
-  color: inherit;
-  cursor: pointer;
-  line-height: 1.35;
-  text-wrap: balance;
-}
-.medicine-table button:hover { color: var(--gold); }
-.medicine-table button img { width: min(100%, 4rem); aspect-ratio: 4 / 5; border-radius: 4px; }
-
-/* 图录、道具表和采收日程沿用图鉴的星盘与青金配色。 */
-.system-guide__header h2 + p { margin-top: .6rem; }
-.guide-note {
-  margin-top: 1rem;
-  padding: .75rem 1rem;
-  background: #112632;
-  border-left: 2px solid #ba9867;
-}
-.guide-note strong, .travel-table td:last-child, #land-rights dd strong { color: var(--gold); }
-.travel-table th:first-child { width: 17%; }
-.slot-table th:first-child { width: 19%; }
-.slot-table th:last-child { width: 34%; }
-.slot-table td { padding: .7rem; text-align: left; }
-.slot-table td:first-of-type { color: var(--gold); }
-
-.item-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: .7rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--teal);
-  font-weight: 650;
-  cursor: pointer;
-}
-.item-link img { width: 3rem; aspect-ratio: 4 / 5; border: 1px solid #385862; border-radius: 4px; }
-.item-link:is(:focus-visible, :hover) { color: var(--gold); }
-.item-link:is(:focus-visible, :hover) img { border-color: var(--gold); }
-.item-definitions > div { align-items: center; }
-.item-definitions dt { display: flex; }
-.item-definitions dd p { margin-top: .2rem; }
-.item-definitions dd strong { margin-right: .75em; color: var(--gold); font-size: .92em; }
-
-.yield-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  margin-top: 1.15rem;
-  font-variant-numeric: tabular-nums;
-}
-.yield-table :is(th, td) { padding: .65rem .8rem; border-bottom: 1px solid var(--line); }
-.yield-table thead th { background: var(--ink-deep); color: var(--teal); font-size: .92rem; }
-.yield-table tbody tr:is(:hover, :focus-within) { background: var(--panel-raised); }
-.yield-table td:nth-child(2) { color: var(--gold); }
-.yield-table small { display: block; color: var(--muted); }
-.yield-table .item-link { display: flex; }
-@media (min-width: 901px) {
-  #crops .yield-table thead th:first-child { width: 10rem; }
-  #crops .yield-table thead th:nth-child(2) { width: 7.2rem; }
-  #crops .yield-table thead th:nth-child(3) { width: 9rem; }
-}
-.growth-stages, .mining-yields {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.growth-stages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem .55rem;
-  font-size: .94rem;
-  color: var(--muted);
-}
-.growth-stages li + li::before {
-  content: "";
-  display: inline-block;
-  width: .42rem;
-  aspect-ratio: 1;
-  border-top: 1px solid var(--teal);
-  border-right: 1px solid var(--teal);
-  transform: rotate(45deg);
-  margin: 0 .6rem .12rem 0;
-}
-.growth-stages li:last-child { color: #d1eab6; }
-.harvest-days, #tree-stages { margin-top: .6rem; }
-.harvest-days li { color: var(--gold); font-variant-numeric: tabular-nums; }
-.mining-yields {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: 1rem;
-  gap: .5rem;
-}
-.mining-yields li {
-  display: grid;
-  gap: .25rem;
-  padding: .7rem .25rem;
-  text-align: center;
-  color: var(--muted);
-  background: var(--ink-deep);
-  border-top: 1px solid #618485;
-}
-.mining-yields strong { color: var(--text); }
-.mining-yields li:first-child strong { color: var(--teal); }
-
-.rule-preview, .rule-preview output { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; }
-.rule-preview {
-  align-items: center;
-  padding: 1rem;
-  margin: .75rem 0;
-  border-left: 2px solid #628c85;
-  background: var(--ink-deep);
-  color: var(--teal);
-}
-.rule-preview label { flex: 1 1 6rem; min-width: 0; }
-.rule-preview input {
-  display: block;
-  width: 100%;
-  margin-top: .25rem;
-  padding: .4rem .6rem;
-  color: var(--text);
-  background: var(--panel-raised);
-  border: 1px solid #3c595f;
-  border-radius: 4px;
-}
-.rule-preview output {
-  flex: 4 1 28rem;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.damage-preview label { flex-basis: 7.5rem; }
-.land-preview label { flex-basis: 10rem; }
-.land-preview label:last-of-type { flex-basis: 13rem; }
-.land-preview output { flex-basis: 100%; }
-.land-preview input:disabled { opacity: .5; }
-.rule-preview strong { color: #fff0d3; }
-
-/* 晴空历只按季记日，季末有收税安排时另加文字标识。 */
-.season-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .5rem;
-  padding: 0;
-  margin: 1.2rem 0;
-  list-style: none;
-}
-.season-strip li {
-  --season: #bddd96;
-  display: grid;
-  align-content: start;
-  gap: .25rem;
-  padding: 1rem;
-  border-top: 2px solid var(--season);
-  background: linear-gradient(140deg, color-mix(in srgb, var(--season) 13%, var(--ink-deep)), var(--ink-deep));
-}
-.season-strip li:nth-child(2) { --season: #70dbcf; }
-.season-strip li:nth-child(3) { --season: #ffc27e; }
-.season-strip li:nth-child(4) { --season: #a8d9ff; }
-.season-strip strong { font: 400 1.6rem/1.3 var(--font-display); color: var(--season); }
-.season-strip span { color: var(--muted); font-size: .92rem; }
-.season-strip small { color: var(--gold); }
-.tax-preview fieldset { min-width: 0; padding: 0; margin: 0; border: none; }
-.tax-preview legend { padding: 0; margin-bottom: .25rem; }
-.calendar-date { display: flex; gap: .4rem; align-items: center; white-space: nowrap; color: var(--muted); }
-.calendar-date select, .calendar-date input {
-  margin: 0;
-  min-width: 0;
-  width: auto;
-  padding: .45rem;
-  color: var(--text);
-  background: var(--panel-raised);
-  border: 1px solid #3c595f;
-  border-radius: 4px;
-  font: inherit;
-}
-.calendar-date select { cursor: pointer; }
-#purchase-year { width: 5.3rem; }
-#purchase-day { width: 4rem; }
-.tax-preview output { flex-basis: 22rem; }
-
-/* 为悬在左缘的标签预留空间，正文沿独立的阅读列排版。 */
-.world-reader {
-  /* 侧栏列始终同宽，标签伸缩时正文的位置不受影响。 */
-  --world-rail-width: clamp(9.25rem, 17.5vw, 17rem);
-  display: grid;
-  grid-template-columns: var(--world-rail-width) minmax(0, 1fr);
-  gap: clamp(1rem, 2.25vw, 2.75rem);
-  padding-block: clamp(1.5rem, 2vw, 2.4rem) clamp(2.2rem, 4vw, 4rem);
-  padding-inline-end: clamp(1.1rem, 3.8vw, 4rem);
-  align-items: start;
-}
-/* 三个圆角标签悬在页边，上下以一对长斜边地形图收尾。 */
-.world-index {
-  /* 标签的圆角、行高和字号用于普通、选中与预览状态。 */
-  --tab-radius: clamp(.65rem, 1vw, 1rem);
-  --tab-height: clamp(4.25rem, min(5.8vw, 8.3svh), 5.25rem);
-  --open-height: clamp(5.2rem, min(7.25vw, 10.6svh), 6.5rem);
-  --tab-text: clamp(1.35rem, 2.05vw, 1.78rem);
-  --open-text: clamp(1.62rem, 2.48vw, 2.14rem);
-  /* 两端过渡图与最窄标签对齐，悬停时两端的宽度也保持稳定。 */
-  --narrow-tab-width: 82%;
-  /* 标签与过渡图统一留出细缝，桌面和手机采用同一间距。 */
-  --index-gap: .25rem;
-  /* 上下等分标签之外的可用高度，短视口优先容纳三个入口。 */
-  --edge-scale: .62;
-  --edge-room: calc((100svh - var(--reading-offset) - var(--tab-height) * 2 - var(--open-height) - var(--index-gap) * 4 - .75rem) / 2);
-  --edge-height: max(0px, min(calc(var(--tab-height) * 1.58), calc(var(--world-rail-width) * var(--edge-scale)), var(--edge-room)));
-  /* 每个章节在当前展示状态下占用的行高。 */
-  --idle-height: var(--tab-height);
-  --current-height: var(--open-height);
-  --map-row: var(--idle-height);
-  --settings-row: var(--idle-height);
-  --bestiary-row: var(--idle-height);
-  /* 定位标记与可变行高共用坐标，动画中同步经过每行中央。 */
-  --marker-x: clamp(.88rem, 1.82vw, 1.65rem);
-  --first-row-top: calc(var(--edge-height) + var(--index-gap));
-  --map-center: calc(var(--first-row-top) + var(--map-row) / 2);
-  --settings-center: calc(var(--first-row-top) + var(--map-row) + var(--index-gap) + var(--settings-row) / 2);
-  --bestiary-center: calc(var(--first-row-top) + var(--map-row) + var(--settings-row) + var(--index-gap) * 2 + var(--bestiary-row) / 2);
-  --marker-y: var(--map-center);
-  --tab-motion: .26s cubic-bezier(.22, .66, .25, 1);
-  position: sticky;
-  top: var(--reading-offset);
-  isolation: isolate;
-  display: grid;
-  grid-template-rows: var(--edge-height) var(--map-row) var(--settings-row) var(--bestiary-row) var(--edge-height);
-  gap: var(--index-gap);
-  margin-block-start: calc(-1 * min(var(--edge-height) * .32, 3rem));
-  padding-inline-end: .38rem;
-  /* 固定整列高度，并让浏览器以正文为滚动锚点。 */
-  block-size: calc(var(--edge-height) * 2 + var(--tab-height) * 2 + var(--open-height) + var(--index-gap) * 4);
-  overflow-anchor: none;
-  transition: grid-template-rows var(--tab-motion);
-}
-/* 当前章节决定默认展开行和定位标记，章节切换沿用原有滚动状态。 */
-.world-index:has(a[href="#geography"][aria-current="location"]) {
-  --map-row: var(--current-height);
-}
-.world-index:has(a[href="#world-background"][aria-current="location"]) {
-  --settings-row: var(--current-height);
-  --marker-y: var(--settings-center);
-}
-.world-index:has(a[href="#bestiary"][aria-current="location"]) {
-  --bestiary-row: var(--current-height);
-  --marker-y: var(--bestiary-center);
-}
-/* 菱形标记使用位移动画，沿三个标签的左缘滑动。 */
-.world-index::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 auto auto var(--marker-x);
-  width: .49rem;
-  height: .49rem;
-  border: 1px solid #ffe5ae;
-  background: #e6bc77;
-  box-shadow: 0 0 .6rem #e7bd7773;
-  transform: translate(-50%, calc(var(--marker-y) - 50%)) rotate(45deg);
-  transition: transform var(--tab-motion);
-  pointer-events: none;
-}
-/* 地形先裁出轮廓，再柔化边沿并向外渐隐。 */
-.world-index__edge {
-  position: relative;
-  width: var(--narrow-tab-width);
-  filter: saturate(.76) blur(.9px);
-  opacity: .88;
-  pointer-events: none;
-}
-.world-index__edge::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  clip-path: var(--edge-shape);
-  background-image: linear-gradient(90deg, #14242fa3, #14242f33 65%, #14242f66), url("./assets/map/晴空纪-地形.png");
-  background-position: center, var(--edge-scene);
-  background-size: cover, max(100%, calc(var(--edge-height) * 6.5)) auto;
-  background-repeat: no-repeat;
-}
-/* 上下的斜边互为镜像，淡出集中在远离标签的一端。 */
-.world-index__edge--top {
-  --edge-shape: polygon(0 0, 70% 0, 100% 68%, 100% 100%, 0 100%);
-  --edge-scene: 43% 5%;
-  mask-image: linear-gradient(180deg, #0000, #000b 13%, #000 38%);
-}
-.world-index__edge--bottom {
-  --edge-shape: polygon(0 0, 100% 0, 100% 32%, 70% 100%, 0 100%);
-  --edge-scene: 73% 77%;
-  mask-image: linear-gradient(0deg, #0000, #000b 13%, #000 38%);
-}
-/* 地形从文字的暗部过渡到右侧取景，常态下压低色彩与边线亮度。 */
-.world-index a {
-  /* 暗部渐变给文字留出稳定的对比。 */
-  --shade: linear-gradient(90deg, #101f2bf7 10%, #12232de8 36%, #15293497 66%, #0e1d2955);
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  width: var(--narrow-tab-width);
-  padding: .58rem .85rem .58rem clamp(1.7rem, 3.45vw, 3.25rem);
-  border-radius: var(--tab-radius);
-  overflow: hidden;
-  background-color: #45616b;
-  color: #dae6e5;
-  text-decoration: none;
-  text-shadow: 0 1px 3px #09151e;
-  font: 400 var(--tab-text)/1.25 var(--font-tab);
-  letter-spacing: .14em;
-  white-space: nowrap;
-  transition: width var(--tab-motion), font-size var(--tab-motion), background-color .17s ease, color .17s ease;
-}
-/* 三张标签从同一张无字地形图取景，复用地图首屏已加载的资源。 */
-.world-index a[href="#geography"]        { --scene: 60.4% 20.9%; --scene-small: 59% 20.9%; }
-.world-index a[href="#world-background"] { --scene: 12.5% 21.3%; --scene-small: 20.8% 21.3%; }
-.world-index a[href="#bestiary"]         { --scene: 96% 48.1%; --scene-small: 90% 48.1%; }
-.world-index a::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 1px;
-  border-radius: calc(var(--tab-radius) - 1px);
-  background-image: var(--shade), url("./assets/map/晴空纪-地形.png");
-  background-position: center, var(--scene);
-  background-size: cover, auto 1060%;
-  background-repeat: no-repeat;
-  filter: saturate(.66);
-}
-/* 各行的空心菱形与移动的定位标记沿用站点标记的轮廓。 */
-.world-index a::after {
-  content: "";
-  position: absolute;
-  inset: 50% auto auto var(--marker-x);
-  width: .45rem;
-  height: .45rem;
-  border: 1px solid currentColor;
-  transform: translate(-50%, -50%) rotate(45deg);
-  color: #83a4ab;
-}
-/* 三个宽度逐级展开。中间项展开时，下方标签对齐两端过渡图。 */
-.world-index a:has(+ a[aria-current="location"]),
-.world-index a:where(:first-of-type)[aria-current="location"] + a { width: 91%; }
-.world-index a[aria-current="location"] {
-  --shade: linear-gradient(90deg, #392c20f7 6%, #343229eb 37%, #242c286b 71%, #172a3038);
-  width: 100%;
-  background-color: #daba81;
-  color: #fff2d2;
-  font-size: var(--open-text);
-}
-.world-index a[aria-current="location"]::before { inset-inline-start: .23rem; filter: saturate(.92); }
-/* 鼠标预览借用相邻两行的高度，整组的占位和阅读位置保持稳定。 */
-@media (hover: hover) and (pointer: fine) {
-  .world-index:has(a:hover) {
-    /* 本行增高量等于两行的合计收缩量。 */
-    --hover-share: .23rem;
-    --idle-height: calc(var(--tab-height) - var(--hover-share));
-    --current-height: var(--idle-height);
-    --hover-height: calc(var(--open-height) + var(--hover-share) * 2);
-  }
-  .world-index:has(a[href="#geography"]:hover) {
-    --map-row: var(--hover-height);
-    --marker-y: var(--map-center);
-  }
-  .world-index:has(a[href="#world-background"]:hover) {
-    --settings-row: var(--hover-height);
-    --marker-y: var(--settings-center);
-  }
-  .world-index:has(a[href="#bestiary"]:hover) {
-    --bestiary-row: var(--hover-height);
-    --marker-y: var(--bestiary-center);
-  }
-  .world-index:has(a:hover) a { width: var(--narrow-tab-width); font-size: var(--tab-text); }
-  .world-index:has(a:hover) a:where(:has(+ a:hover), a:first-of-type:hover + a) { width: 91%; }
-  .world-index:has(a:hover) a:hover { width: 100%; font-size: var(--open-text); }
-  .world-index a:hover:not([aria-current="location"]) {
-    --shade: linear-gradient(90deg, #28332ff7 10%, #203336df 38%, #132b3029 90%);
-    background-color: #a3c5bc;
-    color: #f7f8eb;
-  }
-  .world-index a:hover::before { filter: saturate(.9); }
-}
-/* 键盘焦点沿圆角显示在标签内部。 */
-.world-index a:focus-visible { outline-offset: -3px; background-color: #b5efe5; text-decoration: underline; text-underline-offset: .26em; }
-.world-index a:focus-visible::before { inset: 2px 2px 2px .23rem; }
-/* 宽屏上正文从侧栏内侧展开，仍以页头的内容宽度为上限。 */
-.world-content { width: min(100%, var(--shell-width)); min-width: 0; justify-self: start; }
-.reading-section + .reading-section {
-  margin-top: clamp(2.5rem, 5vw, 5rem);
-  border-top: 1px solid var(--line);
-  padding-top: clamp(1.6rem, 3vw, 2.8rem);
-}
-.reading-section:last-child, .reading-section.settings { min-height: calc(100svh - var(--reading-offset)); }
-.reading-section h2 { font-size: clamp(1.8rem, 3.2vw, 2.85rem); }
-.reading-section > h2 { margin-bottom: 1.15rem; }
-.reading-section:focus:not(:focus-visible) { outline: 0; }
-
-/* 原画龙首位于上方四分之一；横幅从云层上沿取景，左侧为标题留出暗部。 */
-.hero {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  min-height: clamp(25rem, 40vw, 35rem);
-  background: #0a1823;
-  border-bottom: 1px solid var(--line);
-}
-
-.hero__art {
-  position: absolute;
-  z-index: -2;
-  top: 0;
-  right: max(0px, calc((100% - 110rem) / 2));
-  width: min(76%, 82rem);
-  height: 100%;
-  object-fit: cover;
-  object-position: center 7%;
-  mask-image: linear-gradient(90deg, transparent, #000 24%);
-}
-
-.hero::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    linear-gradient(0deg, #0b151e 0%, transparent 24%),
-    linear-gradient(90deg, #0a1823 12%, #0a1823e8 30%, #0a182340 46%, transparent 58%);
-}
-
-/* 超宽屏将画幅收在正文附近，两侧云层渐隐避免出现硬边。 */
-@media (min-width: 110rem) {
-  .hero__art { mask-image: linear-gradient(90deg, transparent, #000 24%, #000 82%, transparent); }
-}
-
-.hero__inner {
-  display: flex;
-  position: relative;
-  align-items: center;
-  padding-block: 3rem;
-}
-
-.hero__copy { width: min(40%, 29rem); }
-
-.hero h1 {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(4.25rem, 9vw, 8.3rem);
-  line-height: 1.05;
-  letter-spacing: .08em;
-  white-space: nowrap;
-}
-
-.hero__subtitle {
-  margin-top: .75rem;
-  color: var(--gold);
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2.7vw, 2.1rem);
-  font-weight: 400;
-  letter-spacing: .15em;
-}
-
-.hero__description {
-  max-width: 25rem;
-  margin-top: 1rem;
-  color: #c3d4da;
-  line-height: 1.8;
-}
-
-/* 设定封面复用无字地形，背景渐变让正文在桌面与手机上都清楚。 */
-.settings-cover {
-  display: grid;
-  align-content: center;
-  min-height: clamp(12rem, 21vw, 17rem);
-  padding: clamp(1.1rem, 3.1vw, 2.8rem);
-  border: 1px solid #415351;
-  border-inline-start: 3px solid #bf9a60;
-  background:
-    linear-gradient(95deg, #111e28 5%, #111e28f0 37%, #111e28a8 65%, #0b151e2b),
-    url("./assets/map/晴空纪-地形.png") center 43% / cover;
-}
-.settings-cover h2 { color: #fff2d7; }
-.world__summary {
-  max-width: 36rem;
-  margin-top: .8rem;
-  color: #c6d4d6;
-  line-height: 1.8;
-}
-
-.map-panel {
-  /* 与世界设定封面沿用同一正文宽度，各专题图片等比铺满。 */
-  inline-size: 100%;
-  min-width: 0;
-  overflow: clip;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-
-/* 覆盖层的定位和贴纸尺寸都随各自的底图容器变化。 */
-.map-canvas {
-  position: relative;
-  container-type: inline-size;
-  isolation: isolate;
-}
-
-.map-frame {
-  position: relative;
-  display: grid;
-  background: #10232c;
-  overflow: clip;
-  cursor: zoom-in;
-}
-
-.map-frame:focus-visible { outline-offset: -5px; }
-
-.map-frame img {
-  width: 100%;
-  height: auto;
-}
-
-/* 地域注记透传点击，建筑贴纸则可独立取得焦点或处理触碰。 */
-.map-markers { position: absolute; inset: 0; pointer-events: none; }
-.map-pin {
-  position: absolute;
-  width: max-content;
-  max-width: 9em;
-  transform: translate(-50%, calc(-100% - .48rem));
-  padding: .18rem .45rem;
-  border: 1px solid var(--gold);
-  border-radius: .25rem;
-  background: #0b151ef2;
-  color: #fff2cf;
-  font-size: clamp(.7rem, 1.45vw, .9rem);
-  line-height: 1.35;
-  font-weight: 700;
-}
-.map-pin::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  border: .38rem solid transparent;
-  border-top: .48rem solid var(--gold);
-}
-/* 窄幅地图用金色菱形标出活动区，给底图地名留出空间。 */
-@container (max-width: 960px) {
-  .map-pin {
-    transform: translate(-50%, -50%) rotate(45deg);
-    width: clamp(.55rem, 1.8cqw, .85rem);
-    max-width: none;
-    aspect-ratio: 1;
-    padding: 0;
-    border: 2px solid var(--ink-deep);
-    border-radius: 1px;
-    background: #ffe69d;
-    box-shadow: 0 0 0 1px #ffefc2, 0 0 5px #000;
-    font-size: 0;
-  }
-  .map-pin::after { content: none; }
-}
-
-.map-sticker {
-  /* 城镇、港口和堡垒共用中等图幅，尺寸随实际地图宽度变化。 */
-  --sticker-size: clamp(.7rem, 2.55cqw, 2.05rem);
-  position: absolute;
-  z-index: 1;
-  width: max(var(--sticker-size), var(--sticker-target, 0px));
-  aspect-ratio: 1;
-  translate: -50% -93.75%;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  pointer-events: auto;
-  cursor: pointer;
-}
-/* 都城是最醒目的建筑，村寨和营地依次缩小。 */
-.map-sticker[data-kind="capital"] { --sticker-size: clamp(.875rem, 3.2cqw, 2.65rem); }
-/* 哨台和工坊与村寨同级，不遮住邻近城镇和山名。 */
-.map-sticker:is([data-kind="village"], [data-kind="tribe"], [data-kind="watchtower"], [data-kind="workshop"]) {
-  --sticker-size: clamp(.59rem, 1.85cqw, 1.52rem);
-}
-.map-sticker[data-kind="camp"] { --sticker-size: clamp(.5rem, 1.5cqw, 1.22rem); }
-/* 外岛专属贴纸略大于普通村寨，便于辨认洞口、旧都残拱和岩台架巢。 */
-.map-sticker:is([data-building="demon-caverns"], [data-building="tidal-ruins"], [data-building="wind-nests"]) {
-  --sticker-size: clamp(.65rem, 2.3cqw, 1.85rem);
-}
-.map-sticker::before {
-  content: "";
-  position: absolute;
-  /* 建筑图案只负责绘制，交互交给按钮，避免图案盖住相邻触区。 */
-  pointer-events: none;
-  left: 50%;
-  /* 雪碧图每格的底部锚点在 45 / 48，触区放大时图案仍压在道路端点上。 */
-  bottom: calc(6.25% - var(--sticker-size) * .0625);
-  translate: -50% 0;
-  width: var(--sticker-size);
-  aspect-ratio: 1;
-  background-image: url("./assets/map/settlement-stickers.svg");
-  background-repeat: no-repeat;
-  background-position: calc(var(--sticker-column) * 100% / (var(--sticker-columns) - 1)) center;
-  background-size: calc(var(--sticker-columns) * 100%) 100%;
-  filter: drop-shadow(0 1px 2px #080d10);
-}
-@media (pointer: coarse) {
-  /* 点击区随地图收窄，避免近邻据点互相遮住。 */
-  .map-sticker { --sticker-target: clamp(.625rem, 4cqw, 1.5rem); }
-}
-/* 极窄缩览中的相邻村寨和绿洲城镇间距小，保留建筑大小，收拢按钮四角。 */
-@container (width < 260px) {
-  .map-sticker { max-width: 4cqw; border-radius: 50%; }
-}
-.map-sticker__name {
-  display: none;
-  position: absolute;
-  bottom: calc(100% + 3px);
-  left: 50%;
-  translate: -50% 0;
-  width: max-content;
-  padding: .22rem .54rem;
-  border: 1px solid #b79b68;
-  border-radius: 3px;
-  background: #0b151ef5;
-  box-shadow: 0 2px 10px #02080aa6;
-  color: #fff0cc;
-  font-size: clamp(.75rem, 1.65cqw, 1rem);
-  font-weight: 700;
-  line-height: 1.45;
-  pointer-events: none;
-}
-/* 首府称谓在同一提示中以金色显示。 */
-.map-sticker__role { color: var(--gold); font-size: inherit; }
-.map-sticker[data-align="start"] .map-sticker__name { left: 0; translate: 0 0; }
-.map-sticker[data-align="end"] .map-sticker__name { right: 0; left: auto; translate: 0 0; }
-.map-sticker[data-side="below"] .map-sticker__name { top: calc(100% + 3px); bottom: auto; }
-.map-sticker:is(:focus-visible, [aria-pressed="true"]) { z-index: 2; }
-/* 名录定位和触屏选中时，从复杂地形中突出当前建筑。 */
-.map-sticker[aria-pressed="true"] {
-  outline: 2px solid #ffe1a0;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px #102330c9, 0 0 12px 6px #f9c66c88;
-}
-.map-sticker[aria-pressed="true"] .map-sticker__name { margin-block: 4px; }
-.map-sticker:is(:focus-visible, [aria-pressed="true"]) .map-sticker__name { display: block; }
-.map-sticker:focus-visible { outline-offset: 1px; }
-@media (hover: hover) {
-  .map-sticker:hover { z-index: 3; }
-  .map-sticker:hover::before { filter: drop-shadow(0 0 3px #fff0be); }
-  /* 从名录进入时鼠标可能恰好停在另一处建筑上，优先显示已定位的地名。 */
-  .map-markers:not(:has([aria-pressed="true"])) .map-sticker:hover .map-sticker__name { display: block; }
-}
-
-.map-panel__caption {
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  align-items: center;
-  padding: .7rem 1.05rem;
-}
-
-.map-panel__caption h3 {
-  font-size: 1rem;
-  letter-spacing: .08em;
-}
-
-.map-panel__caption .text-link { font-size: .89rem; }
-
-/* 地图和图鉴共用全屏遮罩，返回按钮始终在左上角。 */
-.image-viewer {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: clamp(.75rem, 2vw, 1.5rem);
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  cursor: zoom-out;
-}
-.image-viewer[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: .75rem;
-}
-.image-viewer::backdrop { background: #050c12ed; }
-.map-viewer__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .4rem 1rem;
-  cursor: default;
-}
-.map-viewer__toolbar .map-road-key { margin: 0; padding: 0; border: 0; }
-.image-viewer__back {
-  min-height: 2.75rem;
-  padding: .4rem .85rem;
-  border: 1px solid var(--gold);
-  border-radius: 4px;
-  background: var(--panel);
-  color: var(--gold);
-  cursor: pointer;
-  font-weight: 700;
-}
-.image-viewer__back:hover { background: var(--panel-raised); }
-.map-viewer__stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  min-width: 0;
-  container-type: size;
-}
-.map-viewer__canvas {
-  /* 大图完整容纳在可用视口中，覆盖层与实际图像边缘重合。 */
-  width: min(100cqw, calc(100cqh * var(--map-ratio)), var(--map-width));
-  cursor: default;
-}
-.map-viewer__canvas img {
-  width: 100%;
-  height: auto;
-}
-
-/* 地图切换与大图链接共用地图卡片的版式。 */
-.map-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .55rem;
-  padding: .75rem 1rem;
-}
-
-.map-note {
-  margin: 0;
-  padding: 0 1rem 1rem;
-  color: var(--muted);
-  font-size: .9rem;
-}
-
-/* 道路图例沿用底图颜色，并用不同线形辅助辨认。 */
-.map-road-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .3rem 1.25rem;
-  margin: 0 1rem .65rem;
-  padding: .4rem 0 .65rem;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: .82rem;
-  list-style: none;
-}
-.map-road-key li { display: flex; align-items: center; gap: .4rem; }
-.map-road-key li::before {
-  content: "";
-  width: 1.7rem;
-  border-top: 3px solid var(--route-color);
-}
-.map-road-key li[data-kind="minor"]::before { border-top: 2px dashed var(--route-color); }
-.map-road-key li[data-kind="hidden"]::before { border-top: 2px dotted var(--route-color); }
-
-/* 设定锚点在吸顶页签下方对齐，留白随页签行数调整。 */
-.settings { --settings-tab-offset: 3.6rem; }
-
-.settings-tabs {
-  position: sticky;
-  top: calc(var(--reading-offset) - .75rem);
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.85fr 1fr 1.2fr 1fr 1fr 1.55fr 1fr 1fr;
-  gap: .45rem;
-  padding-block: .85rem .6rem;
-  background: var(--ink);
-}
-.settings-tabs button {
-  min-height: 2.9rem;
-  padding: .35rem;
-  border: 1px solid #324954;
-  border-bottom: 2px solid #324954;
-  border-radius: 3px 3px 0 0;
-  background: #10222d;
-  color: var(--muted);
-  cursor: pointer;
-  font-weight: 650;
-  letter-spacing: .05em;
-}
-.settings-tabs button:hover { color: var(--text); border-color: var(--gold); }
-.settings-tabs button[aria-selected="true"] {
-  border-color: #a99061;
-  border-bottom-color: #ffdb93;
-  background: linear-gradient(135deg, #4a3826, #242e30);
-  color: #fff1ca;
-}
-.settings-panel[id] {
-  min-width: 0;
-  padding: clamp(1rem, 2.8vw, 2rem);
-  border: 1px solid #344851;
-  background: linear-gradient(165deg, #142631, #0d1b24 12rem);
-  scroll-margin-top: calc(var(--reading-offset) + var(--settings-tab-offset));
-}
-.settings-panel h3 {
-  font: 400 clamp(1.35rem, 3vw, 1.75rem)/1.35 var(--font-display);
-  color: #fff0d3;
-}
-.settings-panel > h3 { margin-bottom: 1rem; }
-.settings-panel > .region-list { margin-bottom: 1.3rem; }
-.settings-panel__link { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: 1rem; }
-.rule-shortcuts { display: flex; gap: .5rem 1.6rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.rule-shortcuts a { color: var(--gold); text-underline-offset: .3em; }
-.rule-shortcuts a:hover { color: var(--teal); }
-.field-intro { max-width: 65em; color: var(--muted); }
-.estate-notes { margin-top: 1rem; background: var(--ink-deep); }
-.estate-notes p + p { margin-top: .5rem; }
-.field-items {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(.5rem, 1.2vw, 1rem);
-  margin-top: .9rem;
-}
-#crop-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-#tool-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.field-items .item-link {
-  flex-direction: column;
-  gap: .12rem;
-  padding-bottom: .55rem;
-  color: var(--gold);
-  background: linear-gradient(150deg, #1c3542, var(--ink-deep));
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-.field-items .item-link img {
-  width: 100%;
-  max-width: 8.3rem;
-  margin-bottom: .25rem;
-  border: 0;
-  mix-blend-mode: lighten;
-}
-.field-items .item-link small { color: var(--muted); font-size: .83rem; font-weight: 400; }
-.field-items .item-link:is(:hover, :focus-visible) { color: #ffefc2; border-color: var(--gold); }
-.settings-directory {
-  border-radius: 4px;
-  background: var(--ink-deep);
-}
-.region-description {
-  max-width: 65em;
-  padding: 0 .9rem 1rem;
-  color: var(--muted);
-}
-
-/* 文字资料按主题展开；窄屏让术语与较长释义上下排列。 */
-.archive-fold { border-block-start: 1px solid var(--line); }
-.archive-fold:last-child { border-block-end: 1px solid var(--line); }
-.archive-fold summary {
-  padding: .85rem .9rem;
-  cursor: pointer;
-  color: var(--gold);
-  font-weight: 650;
-}
-.archive-fold summary::marker { color: var(--teal); }
-.archive-fold summary:hover, .archive-fold[open] summary { color: var(--text); }
-.lore-definitions { margin: 0 0 .85rem; padding-inline: .65rem; }
-.lore-definitions > div {
-  display: grid;
-  grid-template-columns: minmax(8rem, 1fr) minmax(0, 4fr);
-  gap: 1rem;
-  padding: .75rem 0;
-  border-top: 1px solid var(--line);
-}
-.lore-definitions dt { color: var(--teal); font-weight: 650; }
-.lore-definitions dd { max-width: 54em; margin: 0; color: var(--muted); }
-
-/* 分布记录的插图通往各分支图鉴，沿用正文的折叠与检索。 */
-.lore-hint { margin-inline-start: 1em; color: var(--muted); font-weight: 400; }
-details:not([open]) .lore-hint { display: none; }
-.lore-definitions > div:has(.lore-profiles) {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr;
-  gap: .2rem 1.25rem;
-  padding: 1rem .25rem;
-}
-.lore-profiles {
-  grid-area: 1 / 2 / 3 / 3;
-  display: flex;
-  gap: .45rem;
-  align-self: center;
-}
-.lore-profiles button {
-  position: relative;
-  width: clamp(4.5rem, 7.2vw, 6rem);
-  aspect-ratio: 1;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #7c725e;
-  border-radius: 4px;
-  background: var(--panel-raised);
-  cursor: zoom-in;
-}
-.lore-profiles button:hover { border-color: var(--gold); }
-.lore-profiles img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.lore-profiles span {
-  position: absolute;
-  inset: auto 0 0;
-  padding-top: .75rem;
-  background: linear-gradient(transparent, #08121aed 65%);
-  color: #fff2cf;
-  font-size: .83rem;
-}
-
-/* 国家名录沿用地图色，地形取景来自各自首府的位置。 */
-.settlement-heading, .institutions-heading {
-  margin: 1.25rem 0 .55rem;
-  color: var(--teal);
-  font-size: .94rem;
-  font-weight: 700;
-}
-.settlement-realm {
-  --realm-color: var(--gold);
-  scroll-margin-top: calc(var(--reading-offset) + var(--settings-tab-offset));
-}
-.settlement-realm summary::before {
-  content: "";
-  display: inline-block;
-  width: .46em;
-  height: .46em;
-  margin: 0 .6em .14em .16em;
-  border-radius: 50%;
-  background: var(--realm-color);
-}
-.realm-heading {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  align-items: center;
-  grid-template-columns: auto 8rem 1fr auto auto;
-  gap: 1rem;
-  list-style: none;
-}
-.realm-heading::-webkit-details-marker { display: none; }
-.settlement-realm .realm-heading::before {
-  margin: 0 .15rem;
-  border-radius: 0;
-  transform: rotate(45deg);
-  outline: 1px solid var(--realm-color);
-  outline-offset: 3px;
-}
-.realm-heading::after {
-  content: "";
-  width: .45rem;
-  height: .45rem;
-  border: solid var(--realm-color);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-.12rem) rotate(45deg);
-}
-[open] > .realm-heading::after { transform: translateY(.12rem) rotate(225deg); }
-.realm-heading:hover, [open] > .realm-heading { background-color: var(--panel-raised); }
-.realm-heading small { color: var(--muted); font-weight: 400; font-size: .9rem; }
-.realm-capital { color: #fff4de; font: 400 1rem var(--font-display); letter-spacing: .1em; }
-.realm-capital::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 0 auto;
-  width: min(40%, 26rem);
-  background:
-    linear-gradient(90deg, transparent, #08172399 65%, #081723ea),
-    url("./assets/map/晴空纪-地形.png") var(--terrain-position) / 420% auto;
-  mask-image: linear-gradient(90deg, transparent, #000 85%);
-}
-.settlement-summary { max-width: 58em; padding: 0 .9rem .85rem; color: var(--muted); }
-div.settlement-summary { padding-top: .9rem; line-height: 1.8; }
-.settlement-summary p:first-child { color: var(--text); }
-.settlement-summary p + p { margin-top: .45rem; }
-.settlement-hint { color: var(--muted); font-size: .92rem; }
-.pharmacy-list {
-  display: grid;
-  gap: .42rem;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  line-height: 1.55;
-}
-.settlement-summary .pharmacy-list { margin-top: .8rem; }
-.pharmacy-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .28rem .7rem;
-}
-.pharmacy-list strong {
-  padding: .13rem .58rem;
-  font-size: .84rem;
-  color: var(--glint);
-  background: linear-gradient(105deg, var(--tone), var(--ink-deep));
-  border-left: 2px solid var(--glint);
-}
-.pharmacy-list span { color: var(--text); }
-.pharmacy-list small { font-size: .9rem; color: var(--muted); }
-.settlement-entries { padding-inline: .9rem; }
-/* 名录的地名按钮打开地图，保持与种族词条一致的配色。 */
-.settlement-locator {
-  padding: .15rem 0;
-  border: 0;
-  background: none;
-  color: var(--teal);
-  cursor: pointer;
-  text-align: left;
-  text-decoration: underline dotted;
-  text-underline-offset: .28em;
-}
-.settlement-locator:hover { color: var(--gold); text-decoration-style: solid; }
-.settlement-entries small {
-  display: block;
-  margin-top: .15rem;
-  color: var(--muted);
-  font-weight: 400;
-}
-#institutions > .region-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-/* 兑换提示统一显示在金银币上方，矿石的供能用途保留在图标旁。 */
-.coin-exchange {
-  padding-block: .65rem;
-  border-block: 1px solid #816f4d;
-  background: linear-gradient(90deg, #43362366, transparent);
-  color: #ffe1a2;
-  text-align: center;
-  text-wrap: balance;
-  font-variant-numeric: tabular-nums;
-}
-.currency-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  column-gap: 1.6rem;
-}
-.currency-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1.2rem 0;
-  color: var(--muted);
-  border-bottom: 1px solid var(--line);
-}
-.currency-card button {
-  flex: 0 0 clamp(4.5rem, 7vw, 6rem);
-  padding: 0;
-  border: 1px solid #756649;
-  border-radius: 4px;
-  background: var(--panel);
-  cursor: zoom-in;
-}
-.currency-card button:hover { border-color: var(--gold); }
-.currency-card img { width: 100%; aspect-ratio: 4 / 5; }
-.currency-card h4, .craft-note h4 { margin-bottom: .25rem; color: var(--gold); font-size: 1.1rem; }
-.currency-card p + p { margin-top: .35rem; }
-.craft-note, .mana-origin { max-width: 62em; color: var(--muted); line-height: 1.8; }
-.craft-note { margin-top: 1rem; }
-#mana-sites {
-  margin-bottom: 1.25rem;
-  padding-inline: 1rem;
-  background: var(--ink-deep);
-}
-#mana-sites dt { color: var(--gold); }
-#mana-sites a { display: block; font-size: .9rem; font-weight: 400; }
-
-.region-list, .rule-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-}
-.rule-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-.region-list > *, .rule-list > * {
-  min-width: 0;
-  padding: 1rem 1.12rem;
-  background: var(--panel);
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-
-.rule-list > * { border-left: 2px solid #628c85; }
-
-.region-list :is(h3, h4), .rule-list :is(h3, h4) {
-  margin-bottom: .3rem;
-  color: var(--gold);
-  font-size: 1rem;
-  line-height: 1.4;
-}
-.rule-list :is(h3, h4) { color: var(--teal); }
-
-/* 代表地域的关联名称可直接打开同一份种族详情。 */
-.region-route { margin-top: .7rem; }
-
-.region-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .36rem;
-  margin-top: .85rem;
-}
-
-.region-species {
-  min-height: 34px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: .2rem .55rem;
-  background: var(--ink-deep);
-  color: var(--teal);
-  font: inherit;
-  font-size: .875rem;
-  cursor: pointer;
-}
-
-.region-species:hover { border-color: var(--teal); }
-
-.region-list p + p, .rule-list p + p { margin-top: .45rem; }
-
-/* 设定与图鉴共享搜索样式。 */
-.bestiary__lead {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 1.25rem 2rem;
-}
-
-.species-search {
-  position: relative;
-  width: min(100%, 23rem);
-  flex: 0 1 auto;
-}
-
-.species-search::before, .species-search::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-
-.species-search::before {
-  top: calc(50% - .4rem);
-  left: .9rem;
-  width: .66rem;
-  height: .66rem;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
-}
-
-.species-search::after {
-  top: calc(50% + .24rem);
-  left: 1.54rem;
-  width: .36rem;
-  height: 1.5px;
-  transform: rotate(45deg);
-  transform-origin: left center;
-  background: var(--muted);
-}
-
-.species-search input {
-  display: block;
-  width: 100%;
-  min-height: 3.05rem;
-  padding: .65rem .85rem .65rem 2.5rem;
-  background: #111f2b;
-  color: var(--text);
-  border: 1px solid #3d5661;
-  border-radius: 4px;
-}
-
-.species-search input::placeholder { color: var(--muted); opacity: 1; }
-
-.atlas-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .6rem 1rem;
-  margin-top: 1.1rem;
-  border-bottom: 1px solid var(--line);
-}
-.atlas-mode { display: flex; flex-wrap: wrap; gap: 1.2rem; }
-.atlas-mode__button {
-  min-height: 2.85rem;
-  padding: .45rem .2rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-  font: 650 1.02rem/1.4 var(--font-body);
-}
-.atlas-mode__button:hover { color: var(--text); }
-.atlas-mode__button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
-.atlas-guide { padding-block: .45rem; font-size: .82rem; }
-
-/* 大种族入口与子种族筛选共享一个筛选带。 */
-.atlas-taxonomy {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .7rem 1.2rem;
-  padding: .75rem;
-  background: #102029;
-  border-bottom: 1px solid var(--line);
-}
-.atlas-families,
-.group-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-}
-
-.atlas-select { display: flex; align-items: center; gap: .65rem; color: var(--muted); }
-/* 图鉴筛选项使用界面正文字体，扩展类别时字形保持一致。 */
-.atlas-taxonomy .filter-button { font: 650 .95rem/1.4 var(--font-body); }
-.atlas-select select {
-  min-width: 8.5rem;
-  min-height: 2.75rem;
-  padding: .35rem .65rem;
-  border: 1px solid #49616a;
-  border-radius: 3px;
-  background: var(--ink-deep);
-  color: var(--text);
-  font: inherit;
-}
-
-.filter-button {
-  min-height: 2.75rem;
-  padding: .43rem .76rem;
-  cursor: pointer;
-  background: #10212a;
-  color: var(--muted);
-  border: 1px solid #344f58;
-  border-radius: 4px;
-  font: 400 1.02rem/1.4 var(--font-tab);
-  letter-spacing: .045em;
-  transition: color .18s ease, background-color .18s ease, border-color .18s ease;
-}
-
-.filter-button:hover {
-  color: var(--text);
-  border-color: var(--teal);
-}
-
-.filter-button[aria-pressed="true"] {
-  color: #11252c;
-  background: var(--teal);
-  border-color: var(--teal);
-}
-.filter-button:disabled { cursor: default; opacity: .4; }
-
-.atlas-pages {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: .65rem;
-  margin-top: 1.25rem;
-}
-.atlas-page-number { color: var(--muted); font: .9rem var(--font-meta); }
-
-.result-meta {
-  /* 搜索计数采用等宽数字，更新数量时便于逐位对读。 */
-  font-family: var(--font-meta);
-  font-variant-numeric: tabular-nums;
-  min-height: 1.5rem;
-  margin-block: 1rem .75rem;
-  color: var(--muted);
-  font-size: .86rem;
-  letter-spacing: .035em;
-}
-
-.species-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: stretch;
-  gap: clamp(.8rem, 2vw, 1.5rem);
-}
-
-.species-card {
-  min-width: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  overflow: clip;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  cursor: pointer;
-  text-align: left;
-  text-decoration: none;
-  transition: background-color .2s ease, border-color .2s ease;
-}
-
-.species-card:hover {
-  background: var(--panel-raised);
-  border-color: #6a9696;
-}
-
-.species-card__image, .species-card__placeholder {
-  display: block;
-  flex: 0 0 auto;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: center;
-  background: radial-gradient(ellipse at 50% 40%, #465b60, #263e48 65%, #182b35);
-  border-bottom: 1px solid var(--line);
-}
-.species-card__image.is-portrait {
-  object-fit: contain;
-  padding: .5rem .65rem 0;
-  aspect-ratio: 4 / 5.5;
-  background:
-    linear-gradient(0deg, #101e2770, transparent 42%),
-    radial-gradient(ellipse at 50% 43%, #526867, #243b45 67%, #162832);
-}
-.species-card__placeholder { display: grid; place-items: center; color: var(--muted); }
-
-.species-card__body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .25rem .6rem;
-  width: 100%;
-  padding: .78rem .95rem .95rem;
-}
-
-.species-card__category {
-  color: var(--gold);
-  font-size: .8rem;
-  line-height: 1.35;
-  letter-spacing: .06em;
-}
-
-.species-card__title {
-  font: 400 clamp(1.2rem, 2.2vw, 1.6rem)/1.3 var(--font-display);
-  letter-spacing: .07em;
-}
-
-.empty-state {
-  grid-column: 1 / -1;
-  padding: 2rem;
-  color: var(--muted);
-  background: var(--panel);
-  border: 1px dashed #4b6973;
-  border-radius: 4px;
-  text-align: center;
-}
-
-/* 原生对话框负责焦点范围，超长内容在框内滚动。 */
-.species-dialog {
-  width: min(68rem, calc(100% - 2rem));
-  max-width: none;
-  max-height: 92dvh;
-  padding: 1.3rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid #42656e;
-  border-radius: 8px;
-}
-
-.species-dialog::backdrop { background: #050c12d9; }
-
-.dialog-close {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  padding: 0;
-  color: var(--text);
-  background: var(--ink-deep);
-  border: 1px solid #60838a;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 1.65rem;
-  line-height: 1;
-}
-
-.dialog-close:hover { border-color: var(--gold); }
-
-/* 详情把全身展示、换装和查阅设定放在同一个窗口内。 */
-.atlas-dialog__head {
-  position: sticky;
-  z-index: 2;
-  top: -1.3rem;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: .85rem;
-  padding-block: .45rem .65rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
-}
-
-.detail-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  grid-template-areas: "stage wardrobe" "stage profile";
-  grid-template-rows: auto 1fr;
-  gap: clamp(1rem, 4vw, 2rem);
-  align-items: start;
-}
-.atlas-media { grid-area: stage; min-width: 0; }
-.detail-content { grid-area: profile; }
-.detail-layout:has(.atlas-wardrobe[hidden]) { grid-template-areas: "stage profile"; grid-template-rows: auto; }
-.atlas-wardrobe {
-  grid-area: wardrobe;
-  min-width: 0;
-  padding: .85rem;
-  background: #11232e;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-.atlas-wardrobe h3 { margin-bottom: .55rem; font: 650 1rem/1.4 var(--font-body); }
-.atlas-wardrobe__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.9rem, 1fr));
-  gap: .45rem;
-  max-height: 19.75rem;
-  overflow: auto;
-  scrollbar-color: #66828b var(--ink-deep);
-}
-.atlas-skin {
-  display: grid;
-  grid-template-rows: 5rem auto auto;
-  gap: .12rem;
-  min-width: 0;
-  padding: .28rem .24rem .33rem;
-  border: 1px solid #48626c;
-  border-radius: 3px;
-  background: #1b303b;
-  color: var(--text);
-  cursor: pointer;
-  font: .85rem/1.4 var(--font-body);
-}
-.atlas-skin img { width: 100%; height: 100%; object-fit: contain; }
-.atlas-skin small { color: var(--muted); }
-.atlas-skin:hover { border-color: var(--teal); }
-.atlas-skin[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: #33413e; }
-.atlas-skin:focus-visible { outline-offset: -3px; }
-.atlas-media__skin {
-  margin: 0 0 .45rem;
-  color: var(--gold);
-  font: 650 .92rem var(--font-body);
-}
-
-.atlas-media__stage {
-  min-width: 0;
-  height: clamp(14rem, 51dvh, 30rem);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: radial-gradient(ellipse at 50% 39%, #465b60, #2a424f 68%, #192d38);
-}
-.detail-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.atlas-media__bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .4rem;
-  margin-block: .6rem;
-}
-.atlas-media__bar button { flex-shrink: 0; }
-.atlas-media__count { color: var(--muted); font: .85rem/1.4 var(--font-meta); text-align: center; }
-.atlas-media__thumbs {
-  display: flex;
-  gap: .45rem;
-  overflow-x: auto;
-  padding: .15rem 0 .45rem;
-  scrollbar-color: #66828b var(--ink-deep);
-}
-.atlas-thumb {
-  flex: 0 0 3.5rem;
-  height: 3.6rem;
-  padding: .15rem;
-  overflow: hidden;
-  border: 1px solid #56707b;
-  border-radius: 3px;
-  background: #263e48;
-  cursor: pointer;
-}
-.atlas-thumb img { width: 100%; height: 100%; object-fit: contain; }
-.atlas-thumb:hover, .atlas-thumb[aria-pressed="true"] { border-color: #ffda90; }
-.atlas-thumb[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #ffda90; }
-.atlas-thumb:focus-visible { outline-color: var(--teal); outline-offset: -3px; }
-.atlas-media__original {
-  margin-top: .55rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: zoom-in;
-  text-decoration: underline;
-  font-size: .88rem;
-}
-
-/* 浏览区独立滚动，放大看细节时不会把退出按钮卷走。 */
-.atlas-image-viewer__toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .75rem;
-}
-.atlas-image-viewer__stage {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.atlas-image-viewer__stage:focus-visible { outline-offset: -3px; }
-.atlas-image-viewer__stage img {
-  flex: none;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  margin: auto;
-  cursor: default;
-}
-.atlas-image-viewer[data-original-size] img {
-  max-width: none;
-  max-height: none;
-}
-.detail-layout:has(.atlas-media[hidden]) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "profile";
-}
-/* 单套立绘沿用原画比例。没有种族资料时，让画面独占弹窗。 */
-.detail-layout:has(.atlas-wardrobe[hidden]) .atlas-media__skin:not([hidden]) + .atlas-media__stage {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3 / 4;
-  max-height: clamp(14rem, 62dvh, 42rem);
-}
-.species-dialog:has(.atlas-wardrobe[hidden]):has(.detail-content[hidden]) { max-width: 36rem; }
-.detail-layout:has(.atlas-wardrobe[hidden]):has(.detail-content[hidden]) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "stage";
-}
-.detail-content h3 {
-  margin-bottom: .5rem;
-  color: var(--gold);
-  font-size: 1.15rem;
-}
-
-.detail-content { min-width: 0; padding-bottom: .2rem; }
-.detail-kicker { color: var(--gold); font-size: .9rem; letter-spacing: .08em; }
-
-.detail-title {
-  margin-block: .18rem .45rem;
-  font: 400 clamp(1.9rem, 4vw, 2.95rem)/1.2 var(--font-display);
-  letter-spacing: .065em;
-}
-
-.detail-summary { color: var(--muted); }
-
-.detail-facts, .detail-content dl { margin-block: 1rem 0; }
-
-.detail-content dl > div {
-  display: grid;
-  grid-template-columns: minmax(3rem, auto) 1fr;
-  gap: .7rem;
-  padding-block: .5rem;
-  border-top: 1px solid var(--line);
-}
-
-.detail-content dt { color: var(--teal); font-weight: 700; }
-.detail-content dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
-
-.site-footer {
-  padding-block: 2.1rem;
-  background: var(--ink);
-}
-
-.site-footer__inner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.2rem;
-}
-.site-footer__top { padding-top: .12rem; font-size: .9rem; white-space: nowrap; }
-
-/* 可用宽度变窄时，缩减列数，手机端让插图在标题上方完整呈现。 */
-@media (max-width: 1020px) {
-  .settings { --settings-tab-offset: 7rem; }
-  /* 十个页签分成两行，将长标题对齐到第三列。 */
-  .settings-tabs { grid-template-columns: 1fr 1fr 2.08fr 1fr 1.4fr; }
-  #crop-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .species-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* 平板分栏保留龙角前方的负空间。 */
-  .hero__copy { width: min(43%, 25rem); }
-  .region-list, .rule-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 900px) {
-  /* 将较长的生长阶段放到下一行，保留前三列的横向对照。 */
-  #crops .yield-table, #crops .yield-table :is(thead, tbody) { display: block; }
-  #crops .yield-table tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
-    align-items: center;
-    border-bottom: 1px solid var(--line);
-  }
-  #crops .yield-table thead th:last-child {
-    position: absolute;
-    padding: 0;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  #crops .yield-table :is(th,td) { border: none; }
-  #crops .yield-table td:last-child { grid-column: 1 / -1; padding-top: 0; }
-  .mining-yields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .realm-heading { gap: .8rem; grid-template-columns: auto 7rem 1fr auto auto; }
-  .realm-capital::before { width: 32%; }
-}
-
-@media (max-width: 720px) {
-  .season-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .yield-table :is(th, td) { padding: .6rem .35rem; }
-  .slot-table td { padding: .6rem .45rem; }
-  .growth-stages { font-size: .88rem; }
-  .item-definitions .item-link img { width: 2.6rem; }
-  /* 分行显示生命、恢复、药水等双字词组。 */
-  .medicine-table th:not(:last-child) button span { width: 2em; }
-  .site-header__inner { min-height: 4rem; }
-  .site-nav a { min-width: 0; padding-inline: .55rem; font-size: .92rem; }
-  .technology-cover {
-    background-image: linear-gradient(95deg, #08121af5, #102431bc), url("./assets/map/晴空纪-地形.png");
-  }
-  .terrain-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* 两条公式在窄屏上下排列，避免公式与表头被挤成零散单字。 */
-  #equipment-performance .rule-list { grid-template-columns: minmax(0, 1fr); }
-  .equipment-examples { font-size: .875rem; }
-  .equipment-examples :is(th, td) { padding-inline: .15rem; }
-  /* 手机按行对照色名和职称，避免把两个共用底色的等级挤到两行。 */
-  .quality-scale { grid-template-columns: minmax(0, 1fr); }
-  .quality-scale li {
-    grid-template-columns: 1.5rem 1fr auto;
-    justify-items: start;
-    align-items: center;
-    padding: .55rem 1rem;
-    border-top: 1px solid var(--tone);
-    border-left: 2px solid var(--glint);
-  }
-  .quality-scale li::before { margin: 0; }
-  .hero { min-height: 0; }
-  /* 手机把插图放在文案上方，标题下移到龙颈以下的渐隐区域。 */
-  .hero__art {
-    width: 100%;
-    height: clamp(13rem, 70vw, 25rem);
-    mask-image: linear-gradient(180deg, #000 65%, transparent);
-  }
-  .hero::before {
-    background: linear-gradient(0deg, var(--ink), transparent 58%);
-  }
-  .hero__inner { padding-top: clamp(10rem, 53vw, 20rem); padding-bottom: 1.75rem; }
-  .hero__copy { width: 100%; }
-  .hero h1 { font-size: clamp(3.3rem, 12vw, 5.6rem); }
-  .hero__subtitle { margin-top: .45rem; }
-  .hero__description { margin-top: .8rem; }
-  /* 手机收短两端装饰，定位标记贴在左缘，为两个汉字留足空间。 */
-  :root { --reading-offset: 4.85rem; }
-  .world-reader { --world-rail-width: clamp(4.4rem, 13vw, 6rem); gap: .65rem; padding-inline-end: .75rem; }
-  .world-index {
-    --tab-radius: .55rem;
-    --edge-scale: .94;
-    --tab-height: 3.25rem;
-    --open-height: 4.1rem;
-    --tab-text: 1.13rem;
-    --open-text: 1.3rem;
-    --marker-x: 0px;
-    margin-block-start: -.45rem;
-    padding-inline-end: .32rem;
-  }
-  .world-index::after {
-    width: .19rem;
-    height: 1rem;
-    border: 0;
-    border-radius: 0 .1rem .1rem 0;
-    transform: translateY(calc(var(--marker-y) - 50%));
-  }
-  .world-index a {
-    justify-content: center;
-    padding: .35rem .48rem .35rem .42rem;
-    letter-spacing: .05em;
-  }
-  .world-index a::before { background-position: center, var(--scene-small); background-size: cover, auto 1280%; }
-  .world-index a::after { display: none; }
-  .settings-cover {
-    background-image: linear-gradient(95deg, #111e28f5, #111e28bd), url("./assets/map/晴空纪-地形.png");
-  }
-  .realm-heading { grid-template-columns: auto 1fr auto auto; gap: .2rem .65rem; }
-  .realm-heading small { grid-area: 2 / 2 / 3 / -1; font-size: .86rem; }
-  .realm-capital::before { width: 47%; opacity: .65; }
-  #institutions > .region-list { grid-template-columns: 1fr; }
-  #mana-sites a { display: inline-block; margin-inline-start: .65rem; }
-  .bestiary__lead { align-items: stretch; flex-direction: column; }
-  .species-search { width: 100%; }
-  .species-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lore-definitions > div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
-  .lore-definitions > div:has(.lore-profiles) {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-items: center;
-    gap: .45rem;
-  }
-  .lore-definitions > div:has(.lore-profiles) > dd:first-of-type { grid-column: 1 / -1; }
-  .lore-profiles { grid-area: 1 / 2; justify-content: end; gap: .25rem; }
-  .lore-profiles button { width: min(31%, 3.8rem); }
-  .lore-profiles span { font-size: .75rem; }
-  .lore-hint { display: block; margin-inline-start: 1.2rem; }
-  .detail-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "wardrobe" "stage" "profile"; grid-template-rows: auto; }
-  .detail-layout:has(.atlas-wardrobe[hidden]) { grid-template-areas: "stage" "profile"; }
-  .detail-layout:has(.atlas-media[hidden]) { grid-template-areas: "profile"; }
-  .atlas-wardrobe__list { display: flex; max-height: none; padding-bottom: .35rem; overflow-x: auto; }
-  .atlas-skin { flex: 0 0 4.55rem; grid-template-rows: 3.55rem auto auto; }
-  .atlas-media__stage { height: clamp(11rem, 38dvh, 24rem); }
-}
-
-@media (max-width: 590px) {
-  .field-items, #tool-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .field-items .item-link img { max-width: 6rem; }
-  .field-items .item-link:last-child:nth-child(odd) { grid-column: 1 / -1; flex-flow: row wrap; justify-content: center; gap: .35rem .75rem; padding: .3rem; }
-  .field-items .item-link:last-child:nth-child(odd) img { width: 4.25rem; margin-bottom: 0; }
-  .yield-table { font-size: .875rem; }
-  .yield-table .item-link { flex-direction: column; gap: .12rem; }
-  .yield-table .item-link img { width: 2.5rem; }
-  .yield-table :is(th, td) { text-align: center; padding-inline: .1rem; }
-  .yield-table th .item-link { margin-inline: auto; }
-  .yield-table small { font-size: .78rem; }
-  .yield-table .growth-stages { text-align: left; }
-  .slot-table th:first-child { width: 25%; }
-  .travel-table :is(th, td), .slot-table th { text-wrap: balance; }
-  /* 手机让品牌与四个栏目分行，页面锚点和吸顶页签为两行页头留出空间。 */
-  :root { --reading-offset: 6.75rem; }
-  .site-header__inner { flex-direction: column; justify-content: center; gap: .15rem; min-height: 6rem; padding-block: .25rem .55rem; }
-  .site-header .site-brand { min-height: 2.1rem; font-size: 1.1rem; }
-  .site-nav { width: 100%; }
-  .site-nav a { flex: 1 1 auto; }
-}
-
-@media (max-width: 455px) {
-  .season-strip li { padding: .6rem .4rem; }
-  .season-strip span { font-size: .82rem; }
-  .tax-preview { padding-inline: .65rem; }
-  .calendar-date, .tax-preview output { font-size: .875rem; }
-  .calendar-date { gap: .2rem; }
-  .calendar-date input::-webkit-inner-spin-button { appearance: none; }
-  .calendar-date select, .calendar-date input { padding-inline: .18rem; }
-  #purchase-year { width: 3.25rem; }
-  #purchase-day { width: 2.25rem; }
-  #crop-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .field-items .item-link small { font-size: .76rem; }
-  .mining-yields { gap: .35rem; font-size: .88rem; }
-  .site-brand { gap: .6rem; font-size: 1.1rem; }
-  .site-mark { width: .95rem; height: .95rem; }
-  .site-mark::after { inset: 5px; }
-  /* 窄屏压缩铭牌间距，保留一行导航和完整的栏目名称。 */
-  .site-nav { gap: .18rem; }
-  .site-nav a { padding-inline: clamp(.39rem, calc(3.8vw - .38rem), .78rem); font-size: .875rem; letter-spacing: 0; }
-  .site-nav a::before { display: none; }
-  .region-list, .rule-list { grid-template-columns: minmax(0, 1fr); }
-  .world-reader { gap: .55rem; padding-inline-end: .5rem; }
-  .settings-tabs { gap: .25rem; }
-  .settings-tabs button { padding-inline: .1rem; font-size: clamp(.8rem, 3.6vw, .94rem); letter-spacing: 0; }
-  .archive-fold .realm-heading {
-    padding-inline: .55rem;
-    column-gap: clamp(.36rem, 7vw - 1rem, .65rem);
-    font-size: clamp(.9rem, 4.5vw, 1rem);
-  }
-  .realm-capital { font-size: .83em; letter-spacing: 0; }
-  .currency-card { display: flow-root; padding-block: .85rem; }
-  .currency-card button { float: left; width: 3.6rem; margin: .15rem .75rem .25rem 0; }
-  .settlement-summary, .settlement-entries, #mana-sites { padding-inline: .55rem; }
-  .pharmacy-list li { display: grid; grid-template-columns: auto 1fr; gap: .3rem .45rem; }
-  .pharmacy-list small { grid-column: 1 / -1; }
-  #mana-sites a { display: block; margin: .1rem 0; }
-  .atlas-families, .group-filters { gap: .3rem; }
-  .atlas-taxonomy { padding-inline: .4rem; }
-  .atlas-taxonomy .filter-button { padding-inline: .48rem; }
-  .species-grid { gap: .55rem; }
-  .species-card__body { padding: .55rem .6rem .62rem; }
-  .species-card__title { font-size: 1.05rem; }
-  .species-dialog { width: calc(100% - 1rem); padding: .85rem; }
-  .atlas-dialog__head { top: -.85rem; }
-}
-
-/* 矮屏降低标签行高，上下过渡图随剩余空间缩短。 */
-@media (max-height: 480px) {
-  .world-index { --tab-height: 3.1rem; --open-height: 3.85rem; }
-  .world-index a { padding-block: .2rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-nav a { transition: none; }
-  .site-nav a:hover { transform: none; }
-  html { scroll-behavior: auto; }
-  .world-index, .world-index::after, .world-index a, .filter-button, .species-card { transition: none; }
+  color-scheme: light;
+  --paper:#fcfbf8;
+  --panel:#fffefa;
+  --nav:#f4f4ee;
+  --ink:#202f30;
+  --text:#364445;
+  --quiet:#637271;
+  --pale:#e7efea;
+  --teal:#24645b;
+  --pine:#164e46;
+  --line:#dedfd6;
+  --hair:#e8e8e0;
+  --brass:#99723f;
+  --serif:"Qingkong Song","STZhongsong","Songti SC","Source Han Serif SC","SimSun",serif;
+  --sans:"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --bar:74px;
+  --rail:clamp(226px,17.4vw,274px);
+  --gut:clamp(26px,3vw,62px);
+  --radius:10px;
+  --focus:#ae6e1e;
+  font-family:var(--sans);
+  color:var(--ink);
+  background:var(--paper);
+  font-size:16px;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,h4,p,ul,ol,dl,dd,figure,dialog {margin:0}
+a {text-decoration:none;color:inherit}
+button,input,select {color:inherit;font:inherit}
+button {border:0;cursor:pointer;background:none;padding:0}
+button:disabled {opacity:.38;cursor:default}
+button,a,input,select {touch-action:manipulation}
+input,select {min-width:0}
+button,a,select { -webkit-tap-highlight-color:transparent; }
+img {display:block;max-width:100%}
+[hidden] {display:none!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible {outline:2px solid var(--focus);outline-offset:3px}
+:focus:not(:focus-visible),#main:focus {outline:none}
+::selection {color:#162b2a;background:#d4e9db}
+:where(h1,h2,h3,h4) {font-weight:600;line-height:1.35;letter-spacing:.01em;text-wrap:balance}
+h1,h2 {color:var(--ink)}
+h1 {font:400 clamp(31px,2.45vw,42px)/1.22 var(--serif);letter-spacing:.05em;-webkit-text-stroke:.4px}
+h2 {font-size:21px;font-weight:650}
+h3 {font-size:17px}
+[id] {scroll-margin-top:calc(var(--bar) + 24px)}
+.symbol {flex:none;display:inline-block;vertical-align:middle;width:1.2em;height:1.2em;pointer-events:none}
+[data-icon] {display:inline-flex;align-items:center;justify-content:center}
+.icon-button {width:36px;height:36px;display:inline-grid;place-items:center;border-radius:7px;color:var(--quiet);flex-shrink:0}
+.icon-button .symbol {width:20px;height:20px}
+button,a {transition:color .16s,background-color .16s,border-color .16s,box-shadow .16s}
+.icon-button:hover,.icon-button[aria-current] {background:var(--pale);color:var(--pine)}
+.icon-button[aria-pressed="true"] .symbol,.saved-link.filled .symbol {fill:var(--teal);stroke:var(--teal)}
+.skip {position:fixed;top:-100px;left:4px;z-index:100;padding:8px 14px;background:white}
+.skip:focus {top:4px}
+
+/* 主导航与左侧目录固定，窄屏时目录收进抽屉。 */
+.topbar {
+  height:var(--bar);background:var(--panel);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;position:sticky;top:0;z-index:20;gap:clamp(24px,3vw,60px);
+  padding-right:var(--gut);
+}
+.brand {display:flex;align-items:center;justify-content:flex-start;width:var(--rail);flex-shrink:0;gap:10px;padding-left:clamp(19px,1.8vw,34px);white-space:nowrap}
+.brand img {width:41px;height:41px;flex-shrink:0}
+.brand strong {color:#1d4843;font:400 29px/1 var(--serif);letter-spacing:.05em;-webkit-text-stroke:.55px}
+.brand span {white-space:nowrap;color:var(--quiet);font-size:12px;line-height:1.1;padding-left:10px;border-left:1px solid #cfcfc1;letter-spacing:.045em}
+.top-nav {height:100%;display:flex;align-items:stretch;gap:clamp(21px,2.6vw,54px);flex-shrink:0}
+.top-nav a {display:flex;align-items:center;justify-content:center;position:relative;color:#4d5858;white-space:nowrap;font-size:15px;letter-spacing:.025em;font-weight:500}
+.top-nav a:hover,.top-nav a[aria-current] {color:var(--pine)}
+.top-nav a[aria-current] {font-weight:700}
+.top-nav a[aria-current]::after {content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--teal);border-radius:2px 2px 0 0}
+.tools {margin-left:auto;display:flex;gap:clamp(10px,1.3vw,22px);align-items:center}
+.search-open,.filter-field {display:flex;align-items:center;gap:9px;color:var(--quiet);background:#f6f6f1;border:1px solid #dddfd6;border-radius:7px;height:38px;padding:0 11px;font-size:14px}
+.search-open {width:clamp(198px,18vw,305px);text-align:left;white-space:nowrap}
+.search-open .symbol {width:18px;height:18px}
+.search-open:hover,.filter-field:focus-within {background:var(--panel);border-color:#94afa6}
+kbd {flex-shrink:0;font:12px/1.5 var(--sans);color:#77807e;border:1px solid #dedfd7;border-radius:4px;padding:0 5px;margin-left:auto;background:var(--panel)}
+.menu-toggle {display:none}
+.reader {display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:calc(100svh - var(--bar))}
+#sidebar {
+  position:sticky;top:var(--bar);height:calc(100svh - var(--bar));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  border-right:1px solid var(--line);background:var(--nav);isolation:isolate;
+  display:flex;flex-direction:column;
+}
+#sidebar::after {
+  content:"";margin-top:auto;flex:none;height:clamp(70px,23vh,320px);
+  background:url("./assets/margin.webp") bottom center / 100% auto no-repeat;
+  mix-blend-mode:multiply;opacity:.53;mask-image:linear-gradient(transparent,#000 48%);
+  pointer-events:none;
+}
+#chapter-nav {padding:32px clamp(14px,1.3vw,24px) 12px}
+.chapter-group+.chapter-group {margin-top:29px}
+.chapter-group>p {display:flex;gap:13px;align-items:center;font-size:12px;line-height:1.6;letter-spacing:.12em;color:#797f72;font-weight:600;padding:0 13px 10px}
+.chapter-group>p::after {content:"";height:1px;background:#dfe1d6;flex:1}
+.chapter-link {display:flex;align-items:center;gap:13px;min-height:43px;margin:2px 0;padding:8px 14px;position:relative;font-size:15px;color:#41504f;border-radius:6px}
+.chapter-link .symbol {width:18px;height:18px;color:#647973;stroke-width:1.65}
+.chapter-link small {margin-left:auto;font-variant-numeric:tabular-nums;color:var(--quiet)}
+.chapter-link:hover {background:#e9ece3;color:var(--pine)}
+.chapter-link[aria-current] {font-weight:650;background:#dceae1;color:var(--pine)}
+.chapter-link[aria-current]::before {content:"";position:absolute;inset:9px auto 9px 0;background:var(--teal);width:3px;border-radius:0 2px 2px 0}
+.chapter-link[aria-current] .symbol {color:var(--teal);stroke-width:2}
+#main {min-width:0;width:100%;max-width:1580px;margin-inline:auto;padding:22px var(--gut) 70px}
+.page-crumb,.trail,.page-tools,.page-title-row,.subsection-row,.directory-head {display:flex;align-items:center}
+.page-crumb,.page-title-row,.subsection-row,.directory-head {justify-content:space-between;gap:14px}
+.page-crumb {min-height:30px;margin-bottom:10px}
+.trail {gap:9px;color:var(--quiet);font-size:13px;line-height:1.6;flex-wrap:wrap}
+.trail>.symbol {width:13px;height:13px;color:#8e9993}
+.trail a:hover {text-decoration:underline;color:var(--teal)}
+.trail .icon-button {margin-left:-6px;width:29px;height:28px}
+.trail .icon-button .symbol,.page-tools .symbol {width:18px;height:18px}
+.page-tools {gap:4px;margin-right:-5px}
+.page-tools .icon-button {width:30px;height:30px}
+.page-title-row {margin-bottom:24px;min-height:42px;flex-wrap:wrap}
+.subsection-row {margin-bottom:17px}
+.text-action,.primary-action {display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.5;font-weight:550}
+.text-action {font-size:14px;color:var(--teal)}
+.text-action .symbol {width:16px;height:16px}
+.text-action:hover {color:#112f2a;text-decoration:underline;text-underline-offset:4px}
+.primary-action {padding:10px 16px;color:#fff!important;background:var(--teal);border-radius:6px;font-size:14px}
+.primary-action:hover {background:var(--pine);text-decoration:none!important}
+.map-tabs {display:flex;align-items:center;gap:2px;border:1px solid #d9ddd3;padding:3px;border-radius:8px;background:#f3f4ef}
+.map-tabs a {font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:5px;line-height:1.4;padding:7px 15px;color:#52625e;white-space:nowrap}
+.map-tabs .symbol {width:17px;height:17px}
+.map-tabs a:hover {color:#193f39;background:#e6ece5}
+.map-tabs a[aria-current] {background:var(--teal);color:#fff;box-shadow:0 1px 3px #103e3421}
+
+/* 地图与名录按图件的实际高度对齐，列表滚动不改变左侧图件布局。 */
+.map-columns {display:grid;grid-template-columns:minmax(0,1fr) clamp(237px,21vw,321px);gap:clamp(18px,1.75vw,32px)}
+.map-work,.map-directory,.picture-card,.page-body,.page-content,.art-col {min-width:0}
+.map-frame {position:relative;background:#154e79;border-radius:var(--radius);box-shadow:0 1px 3px #04291b22;isolation:isolate}
+.map-plane {position:relative;width:100%;aspect-ratio:3/2;container-type:inline-size;line-height:1;isolation:isolate}
+.map-frame .map-plane,.map-plane>img {border-radius:inherit}
+.map-plane>img,.art-plane>img {display:block;width:100%;height:100%;user-select:none;object-fit:contain}
+.map-hit,.markers {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.map-hit {cursor:zoom-in}
+.markers {pointer-events:none}
+.marker {
+  position:absolute;display:block;pointer-events:auto;transform:translate(-50%,-79%);
+  width:clamp(10px,2.58cqw,28px);height:clamp(10px,2.58cqw,28px);outline-offset:0!important;
+}
+.building {
+  position:absolute;left:50%;bottom:-6%;width:115%;height:115%;transform-origin:50% 90%;transform:translateX(-50%);
+  background-image:url("./assets/map/settlement-stickers.svg");background-position:calc(var(--building)*100%/15) 0;
+  background-size:1600% 100%;background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #0c1929b0);
+  pointer-events:none;transition:transform .17s;
+}
+.capital .building {width:135%;height:135%}
+.marker:is(:hover,:focus-visible,.previewing,.located) {z-index:3}
+.marker:is(:hover,:focus-visible,.previewing,.located) .building {transform:translateX(-50%) scale(1.28);filter:drop-shadow(0 0 3px #fff3a0) drop-shadow(0 2px 2px #102718)}
+.marker.located::before {content:"";position:absolute;inset:-35%;border:2px solid #ffe59b;background:#fecd4926;border-radius:50%;box-shadow:0 0 0 2px #27443c8c,0 0 16px #ffea8b}
+.map-tip {
+  opacity:0;visibility:hidden;position:absolute;bottom:calc(100% + 15px);left:50%;transform:translateX(-50%);
+  background:#112e2df5;padding:7px 11px;border:1px solid #fff8ccad;color:#fffbe8;box-shadow:0 2px 8px #2026183d;
+  font-weight:600;border-radius:5px;font-size:13px;line-height:1.3;pointer-events:none;white-space:nowrap;
+}
+.tip-under .map-tip {top:calc(100% + 6px);bottom:auto}
+.tip-right .map-tip {left:auto;right:-4px;transform:none}
+.tip-left .map-tip {left:-4px;transform:none}
+.marker:is(:hover,:focus-visible,.previewing,.located) .map-tip {opacity:1;visibility:visible}
+.map-plane.inspecting .marker.located:not(.previewing) .map-tip {opacity:0;visibility:hidden}
+.float-tools {display:flex;flex:none;border:1px solid var(--line);background:var(--panel);border-radius:6px;overflow:hidden}
+.float-tools button {display:grid;place-items:center;width:34px;height:32px;color:#24463f}
+.float-tools button+button {border-left:1px solid #cdd7d2}
+.float-tools button:hover {background:#e3efe7}
+.map-caption,.legend,.legend span,.map-hint {display:flex;align-items:center}
+.map-caption {justify-content:space-between;gap:12px;min-height:45px;padding:10px 0 1px;font-size:13px;color:var(--quiet);line-height:1.6}
+.map-caption p {margin-top:1px}
+.legend {gap:clamp(12px,1.4vw,22px);font-size:13px;flex-wrap:wrap}
+.legend span,.map-hint {gap:7px;white-space:nowrap}
+.legend i {display:inline-block;width:25px;border-top:3px solid #c59234}
+.legend .minor {border-top:2px dashed #b79561}
+.legend .hidden {border-top:3px dotted #4f9a90}
+.map-hint {margin-left:auto}
+.map-hint .symbol {width:15px;height:15px}
+.map-directory {position:relative;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel);overflow:hidden}
+.directory-inner {position:absolute;inset:0;display:flex;flex-direction:column;padding:19px 17px 0}
+.directory-head {justify-content:flex-start;gap:9px;margin-bottom:15px}
+.directory-head h2 {font-size:18px;letter-spacing:.02em}
+.tally {color:var(--teal);background:#e9f0ea;border-radius:12px;font-size:12px;line-height:20px;min-width:29px;text-align:center;padding:0 7px;font-weight:600;font-variant-numeric:tabular-nums}
+.filter-field input {border:none;outline:none!important;background:none;width:100%;padding:0;color:var(--text);height:100%}
+.filter-field input::placeholder {color:#818d87}
+.filter-field {flex:none;background:#f8f8f4}
+.directory-inner .filter-field {font-size:13px;height:36px;border-radius:6px}
+.directory-list {overflow:auto;scrollbar-width:thin;scrollbar-color:#d5dad1 transparent;margin:10px -12px 0;padding:0 5px 8px 3px;overscroll-behavior:contain}
+.directory-row,.aside-place {display:flex;align-items:center;gap:12px;padding:11px 9px;border-radius:6px;line-height:1.35;position:relative}
+.directory-row+.directory-row::before {content:"";position:absolute;top:0;left:9px;right:9px;height:1px;background:var(--hair)}
+.directory-row:hover,.directory-row.previewing,.directory-row.located,.directory-row:focus-visible {background:#edf3ed}
+.directory-row:focus-visible {outline-offset:-2px}
+.directory-row img,.aside-place img {width:clamp(54px,4.8vw,80px);height:auto;aspect-ratio:1.43;border-radius:5px;object-fit:cover}
+.directory-row span,.aside-place span {min-width:0;display:grid;gap:4px}
+.directory-row b,.aside-place b {font-size:15px;font-weight:600}
+.directory-row small,.aside-place small {font-size:12px;color:var(--quiet)}
+.directory-row>.symbol:last-child,.aside-place>.symbol:last-child,.picture-card .symbol {margin-left:auto;width:16px;height:16px;color:#87958f}
+.directory-row:hover .symbol:last-child,.picture-card:hover .symbol {color:var(--teal)}
+.area-row>.symbol:first-child {width:36px;height:36px;padding:7px;border-radius:50%;color:var(--teal);background:#e7eee6}
+.map-related {margin-top:32px;border-top:1px solid var(--line);padding-top:25px}
+.subsection-row h2,.page-body>h2 {font:400 25px/1.4 var(--serif);letter-spacing:.04em;-webkit-text-stroke:.3px}
+.picture-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px clamp(14px,1.45vw,27px)}
+.picture-card {display:block;color:var(--ink);border-radius:var(--radius)}
+.frame,.artwork {position:relative;display:block;isolation:isolate;overflow:hidden;border-radius:8px;background:#e1e8df}
+.frame {aspect-ratio:1.65}
+.frame img {width:100%;height:100%;object-fit:cover;transition:transform .26s}
+.frame::after,.artwork::after {content:"";position:absolute;inset:0;border:1px solid #122d2914;border-radius:inherit;pointer-events:none}
+.card-info {display:flex;align-items:center;justify-content:space-between;padding:12px 2px 0;gap:5px}
+.card-info strong {display:block;font-size:16px;line-height:1.4;letter-spacing:.02em;font-weight:600}
+.card-info span {display:block;margin-top:4px;color:var(--quiet);font-size:13px;line-height:1.6}
+.picture-card:hover {color:var(--teal)}
+.picture-card:hover .frame img {transform:scale(1.035)}
+.record-card .frame {aspect-ratio:1}
+.record-card .frame img {object-position:50% 30%}
+
+/* 资料正文。表格可单独横向滚动，内文与旁注都限制行长。 */
+.page-body>h2 {margin:35px 0 18px}
+.page-body>h2:first-child {margin-top:0}
+.prose,.guide-row,.road-list {color:var(--text);font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+.prose {max-width:870px}
+.prose.wide {max-width:980px}
+.prose>:first-child,.prose h2:first-child {margin-top:0}
+.prose h2,.guide-directory h2 {font:400 24px/1.5 var(--serif);letter-spacing:.025em;-webkit-text-stroke:.28px;margin:36px 0 14px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.prose h3 {color:var(--ink);margin:23px 0 9px}
+.prose p+p,.prose dl+p,.prose .table-scroll+p {margin-top:12px}
+.prose a:not(.primary-action,.source-item,.aside-place),.road-list a {color:var(--teal);font-weight:550}
+.prose a:not(.primary-action,.source-item,.aside-place):hover,.road-list a:hover {color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+.prose ul,.prose ol {padding-left:1.5em;margin:12px 0}
+.prose li+li {margin-top:6px}
+.prose dl {margin-block:13px}
+.prose dl>div {display:grid;grid-template-columns:minmax(105px,22%) minmax(0,1fr);gap:16px;padding:13px 0;border-bottom:1px solid var(--hair)}
+.prose dt {color:#304744;font-weight:600}
+.prose dd {margin:0}
+.prose .facts {font-size:15px}
+.prose .facts>div {grid-template-columns:5.3em 1fr;gap:9px}
+.prose .facts dt {color:var(--quiet);font-weight:500}
+.prose .facts+.primary-action {margin-top:7px}
+.prose .standfirst,.exchange {padding:16px 20px;background:#edf2ec;border-left:3px solid #80a899;color:#284a40;border-radius:0 6px 6px 0}
+.related,.entry-meta,.realm-line {display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.related {margin-top:16px}
+.related a,.realm-line a {font-size:14px;line-height:1.6;background:#ecf1eb;border-radius:5px;padding:4px 10px;color:var(--teal)}
+.related a:hover,.realm-line a:hover {background:#dfeae0;text-decoration:none!important}
+.reading-layout {display:grid;grid-template-columns:minmax(0,870px) minmax(156px,222px);gap:clamp(35px,5vw,100px);justify-content:space-between}
+.reading-layout .page-body {grid-column:1;grid-row:1}
+.outline {grid-column:2;grid-row:1;position:sticky;top:calc(var(--bar) + 29px);align-self:start;border-left:1px solid var(--line);display:grid;gap:2px;padding-left:19px;font-size:14px;line-height:1.6}
+.outline p {font-weight:650;font-size:13px;margin-bottom:9px}
+.outline a {padding-block:6px;color:var(--quiet);position:relative}
+.outline a:hover,.outline a[aria-current] {color:var(--teal);font-weight:600}
+.outline a[aria-current]::before {content:"";position:absolute;top:7px;bottom:7px;left:-20px;width:2px;background:var(--teal)}
+.guide-directory {max-width:1140px}
+.guide-directory section:first-child h2 {margin-top:0}
+.guide-row {display:grid;grid-template-columns:minmax(180px,23%) 1fr;gap:22px;padding:21px 0;border-bottom:1px solid var(--hair);font-size:15px}
+.guide-row>a {align-self:start;display:flex;align-items:center;color:#244940;gap:10px;font-size:17px}
+.guide-row>a .symbol {width:15px;height:15px}
+.guide-row>a:hover {color:#92692d}
+.guide-directory h2 {margin-bottom:0}
+.guide-row .related {margin-top:12px;gap:8px}
+.guide-row .related a {font-size:13px}
+.table-scroll {overflow-x:auto;max-width:100%;margin:16px 0 20px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table {width:100%;text-align:left;border-collapse:collapse;font-size:15px;line-height:1.75;font-variant-numeric:tabular-nums}
+.material-name {display:inline-flex;align-items:center;gap:7px;white-space:nowrap;vertical-align:middle}
+.material-name img {object-fit:contain}
+caption {text-align:left;padding:11px 15px;font-weight:600;color:var(--pine);border-bottom:1px solid var(--line)}
+th,td {padding:11px 15px;vertical-align:top;border-bottom:1px solid var(--hair)}
+th {font-weight:600}
+thead th {background:#eaf0e9;color:#26483f;white-space:nowrap;font-size:14px}
+tbody th {white-space:nowrap;color:var(--ink)}
+tbody tr:last-child>* {border-bottom:0}
+tbody tr:nth-child(even) {background:#fafaf6}
+tbody tr:hover {background:#f0f5f1}
+.rule-grade {display:inline-flex;align-items:center;gap:8px}
+.rule-grade::before {content:"";display:inline-block;width:11px;height:11px;border:1px solid #bcbeb6;border-radius:3px;background:var(--grade,white)}
+.rule-grade[data-tone="green"] {--grade:#48985b}
+.rule-grade[data-tone="blue"] {--grade:#3f81d0}
+.rule-grade[data-tone="purple"] {--grade:#8654b6}
+.rule-grade[data-tone="orange"] {--grade:#de812c}
+.rule-grade[data-tone="red"] {--grade:#cb4540}
+.rule-grade[data-tone="dark-gold"]::before {background:#211e18;border:2px solid #d7a340}
+.rule-formula,.rule-preview {background:#f2f5f0;border:1px solid #d4dfd5;border-radius:8px;padding:16px 20px;margin:18px 0}
+.rule-formula {color:#164a3e;display:grid;gap:6px;white-space:normal}
+code {font:500 15px/1.9 Consolas,var(--sans)}
+.rule-note {color:#76532b;font-size:14px;background:#f7f1e6;padding:12px 16px;border-radius:6px;margin:15px 0}
+.rule-preview {display:flex;flex-wrap:wrap;gap:14px 18px;align-items:end}
+.rule-preview :is(h3,h4,p) {flex-basis:100%;margin:0}
+.rule-preview label {flex:1 1 135px;display:grid;gap:3px;min-width:0;font-size:14px;color:var(--quiet)}
+.rule-preview input,.rule-preview select,.filter-bar select {width:100%;background:var(--panel);border:1px solid #d1dacf;padding:8px 10px;border-radius:6px;color:var(--ink);height:40px;font-size:15px}
+.rule-preview output {display:flex;flex-wrap:wrap;gap:5px 19px;flex-basis:100%;border-top:1px solid #cdd9cd;padding-top:11px;color:var(--pine);font-size:15px}
+.rule-preview output strong {flex-basis:100%;font-size:17px}
+.exchange {display:flex;align-items:center;gap:12px;font-weight:600}
+.money-list>div,.source-item {display:flex;align-items:flex-start;gap:18px;border-bottom:1px solid var(--hair);padding:20px 0}
+.money-list>div>img {width:66px;aspect-ratio:1}
+.money-list h3,.source-item h3 {margin:0 0 5px}
+.money-list p,.source-item p {font-size:15px;line-height:1.8;color:var(--text)}
+.source-item img {width:32%;border-radius:7px;aspect-ratio:1.5;object-fit:cover}
+.source-item:hover h3,.source-item:hover .subtle {color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+.subtle {font-size:13px;color:var(--quiet)}
+.filter-bar {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 24px}
+.filter-bar .filter-field {height:40px;min-width:0;width:min(360px,50%);background:var(--panel)}
+.filter-bar select {width:auto;min-width:145px;padding-right:24px;font-size:14px}
+.match-count {margin-left:auto;color:var(--quiet);font-size:14px;white-space:nowrap}
+.realm-line {margin:-4px 0 26px;gap:7px}
+.realm-line span {font-size:14px;font-weight:600;margin-right:6px}
+.realm-line a {font-size:13px}
+.regions-list {border-top:1px solid var(--line)}
+.regions-list>a {display:grid;grid-template-columns:23% 1fr 22px;gap:25px;align-items:center;line-height:1.75;border-bottom:1px solid var(--line);padding:22px 8px}
+.regions-list a:hover {background:#f2f5ef}
+.regions-list small {display:block;color:var(--quiet);font-size:13px}
+.regions-list strong {display:block;font-size:18px;margin-top:3px;color:var(--ink)}
+.regions-list p {font-size:15px;color:var(--text)}
+.regions-list a>.symbol {color:#799289}
+.region-entry {max-width:980px}
+.entry-meta {line-height:1.4;margin-bottom:17px}
+.entry-meta a {font-size:14px}
+.tag {display:inline-flex;align-items:center;white-space:nowrap;font-weight:550;font-size:13px;color:#275b4d;background:#e4efe7;line-height:1.6;padding:3px 10px;border-radius:5px}
+.tag+.tag {color:#825c33;background:#f3ebdc}
+.split-record {display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);align-items:start;gap:clamp(28px,3vw,60px)}
+.split-record .prose {font-size:16px;line-height:1.82}
+.split-record h2 {font-size:21px;margin-top:28px}
+.art-col {position:sticky;top:calc(var(--bar) + 24px)}
+.artwork {cursor:zoom-in;width:100%;aspect-ratio:1.5}
+.artwork img {width:100%;height:100%;object-fit:contain}
+.corner-expand {position:absolute;right:14px;bottom:14px;display:grid;place-items:center;width:35px;height:35px;background:#fffefaeb;color:#143635;border-radius:6px;box-shadow:0 2px 10px #06232330}
+.artwork:hover .corner-expand {background:white}
+.art-note {display:flex;align-items:baseline;color:var(--quiet);font-size:14px;gap:10px;margin-top:14px;line-height:1.8}
+.art-note span {white-space:nowrap;font-weight:600;color:#856434}
+.gallery-select {display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-top:14px}
+.gallery-select button {display:flex;gap:9px;align-items:center;padding:5px 10px 5px 5px;color:var(--text);border:1px solid var(--line);border-radius:6px;line-height:1.4;text-align:left;font-size:13px;background:var(--panel)}
+.gallery-select button:hover,.gallery-select button[aria-pressed="true"] {border-color:var(--teal);background:#e7f0e9;color:var(--pine)}
+.gallery-select img {width:58px;aspect-ratio:1.5;object-fit:cover;border-radius:3px}
+.aside-place {border:1px solid #d5ddd4;background:#f5f7f1;padding:12px;gap:14px}
+.aside-place:hover {border-color:#94afa6}
+.aside-place img {width:92px;aspect-ratio:1.35}
+.aside-place span {line-height:1.55}
+.aside-place small {font-size:13px}
+.aside-place+p {margin:16px 0}
+.prose .road-list {padding:0;list-style:none;font-size:14px}
+.road-list>li {padding:12px 0;border-bottom:1px solid var(--hair)}
+.road-list>li>div {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.road-list .symbol {width:15px;height:15px}
+.road-list p {color:var(--quiet);margin-top:6px}
+.species-entry {grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.species-plate {aspect-ratio:auto;background:transparent}
+.species-plate img {height:auto;max-height:calc(100svh - var(--bar) - 155px);object-fit:contain}
+.species-entry .aside-place img {width:88px;aspect-ratio:1}
+.empty {display:grid;justify-items:center;gap:16px;padding:36px 8px;text-align:center;color:var(--quiet);line-height:1.6;font-size:14px}
+.big-empty {padding:13vh 10px}
+.big-empty>.symbol {width:52px;height:52px;color:#77958c}
+.bookmark-list>div {display:flex;align-items:center;gap:30px;border-bottom:1px solid var(--line);padding:12px}
+.bookmark-list a {display:flex;align-items:center;gap:16px;flex:1;font-size:17px;line-height:1.6}
+.bookmark-list small {display:block;color:var(--quiet);font-size:13px}
+.bookmark-list a:hover {color:var(--teal)}
+
+/* 搜索和图片使用原生对话框，保留系统 Esc 与焦点回退行为。 */
+html:has(dialog[open]),body.drawer-open {overflow:hidden}
+dialog {border:0;max-width:none;max-height:none;padding:0;outline:0;color:var(--ink)}
+dialog::backdrop {background:rgba(15,31,29,.46)}
+#search-dialog {width:min(675px,calc(100vw - 28px));margin:clamp(30px,13svh,150px) auto 0;max-height:75svh;background:var(--panel);border-radius:12px;box-shadow:0 18px 85px #041c2f30}
+#search-dialog[open] {display:flex;flex-direction:column}
+.search-box {display:flex;align-items:center;gap:13px;padding:14px 20px;border-bottom:1px solid var(--line);color:var(--quiet)}
+.search-box input {flex:1;color:var(--ink);background:none;border:0;outline:0!important;font-size:17px}
+.search-summary {color:var(--quiet);font-size:13px;font-weight:550;padding:16px 22px 8px}
+.search-results {overflow:auto;padding:0 10px 14px;overscroll-behavior:contain}
+.search-results a {display:flex;justify-content:space-between;gap:16px;align-items:center;padding:12px;border-radius:6px;font-size:16px;line-height:1.6}
+.search-results a:hover,.search-results a:focus {background:#ecf2ec;outline-offset:-2px}
+.search-results .symbol {width:18px;height:18px;color:#82958a}
+.search-results small {margin-left:12px;font-size:13px;color:var(--quiet)}
+.snippet {display:block;color:var(--quiet);font-size:14px;margin-top:4px}
+mark {background:#f6e4ba;color:#6c4205}
+#viewer {background:#10191aed;color:#fff;inset:0;width:100%;height:100%;height:100dvh}
+#viewer[open] {display:flex;flex-direction:column}
+#viewer::backdrop {background:#0b171a}
+.viewer-bar,.viewer-back,.viewer-tools,.viewer-footer {display:flex;align-items:center}
+.viewer-bar {display:grid;grid-template-columns:1fr auto 1fr;gap:10px;padding:10px 22px;min-height:58px;background:#192426;border-bottom:1px solid #fff2}
+.viewer-back {justify-self:start;gap:7px;font-size:15px;font-weight:550;padding:7px 11px;border:1px solid #ffffff4d;border-radius:6px;background:#ffffff0d}
+.viewer-tools {justify-self:end;gap:4px}
+.viewer-tools .icon-button,.viewer-back {color:#fff}
+.viewer-tools button:hover:not(:disabled),.viewer-back:hover {background:#ffffff20}
+.zoom-value {width:55px;height:34px;font-size:13px;font-variant-numeric:tabular-nums;border-radius:6px}
+.viewer-x {margin-left:12px}
+#viewer-title {font-weight:500;font-size:16px}
+.viewer-stage {display:flex;flex:1;align-items:flex-start;overflow:auto;overscroll-behavior:contain;min-height:0;cursor:zoom-out;scrollbar-width:thin;scrollbar-color:#6a7777 #0e1a1c}
+.viewer-stage:focus-visible {outline-offset:-2px}
+.viewer-stage>.map-plane,.viewer-stage>.art-plane {position:relative;flex:none;margin:auto;cursor:default;user-select:none}
+.viewer-stage.zoomed>div {cursor:grab}
+.viewer-stage.dragging>div {cursor:grabbing}
+.viewer-stage img {pointer-events:none}
+.viewer-footer {padding:10px 24px 14px;justify-content:center;color:#f0efe6}
+.viewer-footer .legend i {border-color:var(--road)}
+#notice {position:fixed;z-index:80;bottom:32px;left:50%;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#143e39;color:white;padding:10px 18px;border-radius:6px;font-size:14px;transition:opacity .14s,transform .14s;box-shadow:0 3px 9px #142a2a20}
+#notice.visible {opacity:1;transform:translate(-50%,0)}
+
+/* 资料页随可用阅读宽度调整。平板与手机仍使用同一套链接和底图。 */
+@media(min-width:1700px){
+  :root{--bar:80px}
+  .directory-row {padding-block:14px}
+  .page-title-row {margin-bottom:29px}
+}
+@media(min-width:1251px) and (max-width:1340px){
+  .brand {padding-left:17px;gap:7px}
+  .brand strong {font-size:27px}
+  .brand span {padding-left:8px}
+}
+@media(max-width:1250px){
+  :root{--rail:214px;--gut:26px}
+  .brand {padding-left:17px;gap:7px}
+  .brand strong {font-size:27px}
+  .brand img {width:36px;height:36px}
+  .brand span {font-size:11px;padding-left:8px}
+  .topbar {gap:26px}
+  .top-nav {gap:25px}
+  .chapter-link {font-size:14px;gap:10px}
+  .map-columns {grid-template-columns:minmax(0,1fr) 238px;gap:18px}
+  .directory-inner {padding:16px 13px 0}
+  .directory-row {gap:10px;padding-block:10px}
+  .directory-row b {font-size:14px}
+  .directory-list {margin-inline:-9px}
+  .map-caption {font-size:12px}
+  .legend {font-size:12px;gap:13px}
+  .map-hint {gap:4px}
+  .map-tabs a {padding:7px 11px}
+  .split-record,.species-entry {gap:29px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .picture-grid {gap:24px 16px}
+  .art-note {display:block}
+  .reading-layout {gap:32px;grid-template-columns:minmax(0,1fr) 164px}
+}
+@media(max-width:1070px){
+  .top-nav {gap:20px}
+  .top-nav a {font-size:14px}
+  .topbar {gap:26px}
+  .search-open{width:191px;font-size:13px;gap:7px}
+  .tools{gap:10px}
+  #main {padding-inline:22px}
+  .map-columns {grid-template-columns:minmax(0,1fr) 220px;gap:16px}
+  .picture-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .map-related .picture-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .map-hint {display:none}
+  .reading-layout {display:flex;flex-direction:column;gap:22px}
+  .outline {position:static;display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;padding:6px 0;border:none;border-block:1px solid var(--line)}
+  .outline p {margin:0}
+  .outline a[aria-current]::before {display:none}
+  .prose {max-width:none}
+}
+@media(max-width:940px) {
+  :root {--bar:65px;--gut:22px}
+  .topbar {padding:0 18px;gap:12px}
+  .menu-toggle {display:inline-grid}
+  .brand {width:auto;padding:0;margin-right:8px}
+  .brand span {display:none}
+  .top-nav {gap:22px}
+  .reader {display:block}
+  #sidebar {position:fixed;left:0;top:var(--bar);z-index:18;width:252px;height:calc(100dvh - var(--bar));transform:translateX(-105%);visibility:hidden;transition:transform .18s ease,visibility .18s}
+  .drawer-open #sidebar {transform:none;visibility:visible;box-shadow:9px 16px 40px #13252223}
+  .drawer-scrim {display:block;position:fixed;inset:var(--bar) 0 0;background:#20352f55;z-index:17}
+  .chapter-link {font-size:15px;padding-left:16px;gap:15px}
+  .search-open {width:38px;border:none;background:transparent;padding:0;justify-content:center}
+  .search-open .symbol {width:21px;height:21px}
+  .search-open :not([data-icon]):not(svg):not(path) {display:none}
+  .map-columns {grid-template-columns:minmax(0,1fr) 230px}
+  #main {padding:17px var(--gut) 55px}
+  .page-title-row {margin-bottom:19px}
+  .chapter-group+.chapter-group {margin-top:25px}
+  .map-caption .legend {gap:20px}
+  .map-related {margin-top:21px;padding-top:20px}
+  .card-info .symbol {display:none}
+}
+@media(max-width:768px){
+  .map-columns {grid-template-columns:1fr;gap:17px}
+  .directory-inner {position:relative;padding:16px;display:grid;grid-template-columns:auto minmax(130px,230px);align-items:center;justify-content:space-between;gap:12px}
+  .directory-head {margin-bottom:0}
+  .directory-list {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;column-gap:12px;max-height:310px;margin:0 -7px;padding:0 4px}
+  .directory-row+.directory-row::before {left:5px;right:5px}
+  .directory-row:nth-child(2)::before {display:none}
+  .directory-row {gap:10px;padding-inline:5px}
+  .directory-list .empty {grid-column:1/-1}
+  .map-hint {display:flex}
+  .map-related .picture-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top-nav {gap:16px}
+  .top-nav a {letter-spacing:0}
+  .topbar {padding:0 13px;gap:7px}
+  .tools {gap:4px}
+  .split-record,.species-entry {grid-template-columns:minmax(0,1fr);gap:24px}
+  .art-col {position:static}
+  .art-note {display:flex}
+  .artwork {margin-inline:auto}
+  .species-plate {width:fit-content;max-width:100%;max-height:65svh}
+  .species-plate img {max-height:65svh;width:auto;margin:auto}
+  .guide-row {display:block;padding:18px 0}
+  .guide-row>a {justify-content:space-between;margin-bottom:4px}
+  .regions-list>a {gap:12px;grid-template-columns:1fr 20px;padding:17px 0}
+  .regions-list>a>div {display:flex;gap:12px;align-items:center}
+  .regions-list strong {margin:0}
+  .regions-list p {grid-column:1/-1;grid-row:2}
+  .regions-list .symbol {grid-column:2;grid-row:1}
+  .prose dl>div {gap:14px}
+  .filter-bar .filter-field {width:auto;flex:1 1 190px}
+  .filter-bar select {min-width:0}
+  .filter-bar {gap:10px}
+  .picture-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .table-scroll table {min-width:520px}
+}
+@media(max-width:680px) {
+  :root {--bar:102px;--gut:17px}
+  .topbar {display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:58px 44px;gap:0 9px;padding:0 14px}
+  .menu-toggle {margin-left:-5px}
+  .brand {margin-right:0}
+  .brand img {width:32px;height:32px}
+  .brand strong {font-size:25px}
+  .brand span {display:inline-block;font-size:11px}
+  .tools {grid-column:3;grid-row:1}
+  .top-nav {grid-column:1/-1;grid-row:2;justify-content:space-between;gap:8px;margin-inline:5px}
+  .top-nav a {font-size:14px}
+  #main {padding-top:12px}
+  .page-crumb {margin-bottom:7px}
+  .trail {font-size:12px;gap:7px}
+  .page-title-row {min-height:0;gap:15px;margin-bottom:17px}
+  h1 {font-size:29px}
+  .map-tabs {width:100%}
+  .map-tabs a {flex:1;font-size:13px;gap:6px;padding:7px 4px}
+  .map-tabs a:first-child {flex:1.35}
+  .map-frame {border-radius:7px}
+  .map-caption {gap:6px;min-height:43px;padding:8px 0 0}
+  .float-tools button {width:31px;height:31px}
+  .float-tools .symbol {width:16px;height:16px}
+  .map-caption .legend {gap:12px}
+  .legend span {gap:5px}
+  .legend i {width:19px}
+  .map-hint {display:none}
+  .directory-inner {padding:14px;grid-template-columns:auto minmax(100px,1fr)}
+  .directory-inner .filter-field {width:100%;max-width:220px;justify-self:end;padding:0 9px;font-size:12px;height:35px}
+  .directory-head {gap:6px}
+  .directory-head h2 {font-size:17px}
+  .tally {font-size:11px;min-width:24px;line-height:18px;padding:0 5px}
+  .directory-list {max-height:273px}
+  .directory-row img {width:51px}
+  .directory-row {gap:8px;padding-block:10px}
+  .directory-row>.symbol:last-child {display:none}
+  .directory-row b {font-size:14px}
+  .directory-row small {font-size:11px}
+  .directory-row span {gap:3px}
+  .picture-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 13px}
+  .subsection-row h2,.page-body>h2 {font-size:22px}
+  .card-info {padding-top:9px}
+  .card-info strong {font-size:15px}
+  .card-info span {font-size:12px;margin-top:2px}
+  .subsection-row {margin-bottom:13px}
+  .prose,.split-record .prose,.regions-list p {font-size:15px}
+  .prose h2,.guide-directory h2 {font-size:21px}
+  .prose dl>div {grid-template-columns:1fr;gap:3px}
+  .prose .facts>div {grid-template-columns:5em 1fr;gap:8px}
+  .art-note {display:block;font-size:13px}
+  .art-note span {display:block;margin-bottom:4px}
+  .gallery-select button {padding-right:8px;gap:6px;font-size:12px}
+  .gallery-select img {width:46px}
+  .source-item,.money-list>div {gap:13px}
+  .source-item {display:block}
+  .source-item img {width:100%;margin-bottom:10px}
+  .money-list>div img {width:48px}
+  .rule-formula,.rule-preview,.prose .standfirst {padding:13px 14px}
+  .rule-preview {gap:12px}
+  .rule-preview label {flex-basis:118px}
+  .rule-preview input,.rule-preview select {font-size:16px}
+  th,td {padding:10px 12px}
+  .outline {font-size:13px;gap:4px 13px}
+  .filter-bar {gap:9px;display:grid;grid-template-columns:minmax(0,1fr) auto;margin-bottom:17px}
+  .filter-bar .filter-field {grid-column:1/-1;width:100%}
+  .filter-bar select {justify-self:start;padding-block:6px;max-width:100%;height:37px}
+  .filter-field input {font-size:14px}
+  .viewer-bar {padding:8px 10px;min-height:50px;gap:5px;grid-template-columns:auto 1fr auto}
+  .viewer-back {gap:3px;padding:7px 8px;font-size:13px}
+  .viewer-tools {gap:0}
+  .viewer-x {display:none}
+  .viewer-tools button {width:30px}
+  .viewer-tools .zoom-value {width:44px}
+  #viewer-title {font-size:13px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #search-dialog {margin-top:5svh;max-height:88dvh}
+  .search-box {padding:12px}
+  .search-box input {font-size:16px}
+}
+@media(max-width:450px) {
+  .map-caption .legend {justify-content:space-between;gap:12px}
+  .directory-inner {padding:12px 10px}
+  .directory-list {column-gap:4px}
+  .directory-row img {width:45px;height:39px}
+  .directory-row b {font-size:13px}
+  .directory-row small {font-size:11px}
+  .directory-row {gap:7px}
+  .area-row>.symbol:first-child {width:24px;height:24px;padding:4px}
+  .directory-head h2 {font-size:16px}
+  .search-results small {font-size:12px}
+  .art-note {line-height:1.65}
+}
+@media(max-width:365px){
+  :root {--gut:13px}
+  .brand span {display:none}
+  .top-nav {margin:0;gap:4px}
+  .top-nav a {font-size:13px}
+  .directory-row img {width:37px;height:35px}
+  .directory-row {padding-inline:2px;gap:5px}
+  .directory-inner .filter-field {font-size:11px;gap:5px;padding-inline:6px}
+  .directory-inner .filter-field .symbol {display:none}
+  .map-tabs a {font-size:12px;gap:4px}
+}
+@media(max-height:650px) and (min-width:769px) {
+  .art-col {position:static}
+  #sidebar::after {height:60px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::after,*::before {transition:none!important;scroll-behavior:auto!important}
+}
+@media print {
+  :root {--paper:white;--bar:0px}
+  .topbar,#sidebar,.page-tools,.outline,.viewer-bar,.menu-toggle,.drawer-scrim,.float-tools,.map-hint,.search-open,.filter-bar,.corner-expand,.page-crumb,.gallery-select,.notice {display:none!important}
+  #main {padding:0}
+  .reader,.reading-layout {display:block}
+  .art-col {position:static}
+  .table-scroll {overflow:visible}
+  .map-directory {display:none}
+  .map-columns {display:block}
+  tr,.picture-card,figure {break-inside:avoid}
+  h1,h2,h3 {break-after:avoid}
 }

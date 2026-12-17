@@ -1,5 +1,6 @@
 """把 atlas.json 的疆域、道路和定居点绘制为邦域行旅图。依赖 Pillow。"""
 
+from argparse import ArgumentParser
 from functools import lru_cache
 from itertools import pairwise
 import json
@@ -190,19 +191,34 @@ def road_segments(points, on, off):
                 phase = 0
 
 
+def web_point(node, fields):
+    """将据点或路口 node 的坐标换成底图百分比，并保留 fields 指定的资料。"""
+    x, y = point(node["x"], node["y"])
+    entry = {key: node[key] for key in fields}
+    entry.update(x=round(100 * x / MAP_W, 4), y=round(100 * y / MAP_H, 4))
+    return entry
+
+
 def web_data(data):
-    """把 data 中供网页使用的国名、点位和道路配色导出，坐标相对整图宽高。"""
-    # 只向网页发送展示字段，国界多边形与道路拐点已经画在底图中。
-    realms = [{key: realm[key] for key in ("id", "name", "people", "capitalTitle", "color") if key in realm}
-              for realm in data["realms"]]
-    sites = []
-    for site in data["sites"]:
-        x, y = point(site["x"], site["y"])
-        entry = {key: site[key] for key in ("id", "name", "kind", "realm", "people", "location")}
-        entry.update(x=round(100 * x / MAP_W, 4), y=round(100 * y / MAP_H, 4))
-        sites.append(entry)
+    """导出 data 中的国家、据点和陆路，省略已绘入底图的国界与道路拐点。"""
+    realms = [{key: realm[key] for key in ("id", "name", "people", "capitalTitle", "color", "description")
+               if key in realm} for realm in data["realms"]]
+    sites = [web_point(site, ("id", "name", "kind", "realm", "people", "location")) for site in data["sites"]]
+    # 路口参与线路衔接，不能计入城镇名录。
+    junctions = [web_point(node, ("id", "name")) for node in data.get("junctions", [])]
+    routes = [{key: road[key] for key in ("name", "kind", "from", "to", "travel") if key in road}
+              for road in data["roads"]]
+    # 道路图例沿用底图配色，路线的 kind 与图例键一一对应。
     roads = {kind: {"color": style[0]} for kind, style in ROAD_STYLE.items()}
-    return {"realms": realms, "sites": sites, "roads": roads}
+    return {"realms": realms, "sites": sites, "junctions": junctions, "routes": routes, "roads": roads}
+
+
+def write_web_data(data):
+    """从地图源数据 data 导出网页脚本，支持本地离线查阅与静态部署。"""
+    payload = json.dumps(web_data(data), ensure_ascii=False, indent=2)
+    (MAP_DIR / "journey-atlas.js").write_text(
+        f"// 由 scripts/render-atlas.py 生成。记录邦域行旅图的国家、据点、路口与陆路。\n"
+        f"window.JOURNEY_ATLAS = {payload};\n", encoding="utf-8", newline="\n")
 
 
 def render_atlas(data):
@@ -218,14 +234,17 @@ def render_atlas(data):
     # 采样回地域图的原始尺寸，兼顾切换专题时的画面比例和网页加载大小。
     image = journey.image.resize((MAP_W, MAP_H), Image.Resampling.LANCZOS)
     image.save(MAP_DIR / "晴空纪-邦域行旅图.webp", quality=94, method=6)
-    payload = json.dumps(web_data(data), ensure_ascii=False, indent=2)
-    # 用普通脚本同时兼容 file:// 本地预览和静态站点。
-    (MAP_DIR / "journey-atlas.js").write_text(
-        f"// 由 scripts/render-atlas.py 生成。记录邦域行旅图的势力、据点及道路图例。\n"
-        f"window.JOURNEY_ATLAS = {payload};\n", encoding="utf-8", newline="\n")
+    write_web_data(data)
 
 
 if __name__ == "__main__":
+    # 只更新居民、国情或行路说明时，可跳过与内容无关的底图重绘。
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--data-only", action="store_true", help="仅导出网页数据，不改动地图底图。")
+    args = parser.parse_args()
     # 每次从同一来源读取辖境、道路端点及聚落资料。
     atlas = json.loads((MAP_DIR / "atlas.json").read_text(encoding="utf-8-sig"))
-    render_atlas(atlas)
+    if args.data_only:
+        write_web_data(atlas)
+    else:
+        render_atlas(atlas)
