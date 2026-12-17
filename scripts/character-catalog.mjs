@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, renameSync, rmSync, watch, write
 import { basename, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// 角色图鉴资源相对于网页根目录的存放位置。
+// 历版角色素材相对于网页根目录的存放位置。
 const catalogDirectory = "assets/character-references";
 // 浏览器可直接显示的图片扩展名，扫描时忽略大小写。
 const imageExtensions = new Set([".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
@@ -21,7 +21,7 @@ const watchDelay = 120;
  * 将图片相对路径转换为浏览器可直接请求的地址。
  * @param {string} directory 大图或缩略图目录名。
  * @param {string} imagePath 图片相对于该目录的本地路径。
- * @returns {string} 相对于图鉴资源目录的 URL，保留路径分隔符并编码文件名中的特殊字符。
+ * @returns {string} 相对于历版素材目录的 URL，保留路径分隔符并编码文件名中的特殊字符。
  */
 function imageUrl(directory, imagePath) {
   return directory + "/" + imagePath.split(sep).map(encodeURIComponent).join("/");
@@ -41,7 +41,7 @@ function imagePaths(root) {
 
 /**
  * 从镜像目录识别大种族、子种族编号和皮肤版本。
- * @param {string} directory 图鉴的资源根目录，包含 images 和 thumbs。
+ * @param {string} directory 历版角色素材根目录，包含 images 和 thumbs。
  * @returns {Array<{race:string,subtype:string,group:string,skin:string,label:string,thumb:string,image:string}>} 已排序的立绘条目。
  */
 function scanCharacterImages(directory) {
@@ -91,7 +91,7 @@ export function writeCharacterCatalog(siteRoot) {
 }
 
 /**
- * 监听图鉴目录，在图片或子目录变动后合并刷新静态索引。
+ * 监听历版素材目录，在图片或子目录变动后合并刷新静态索引。
  * @param {string} siteRoot 本地预览的网页根目录。
  */
 function watchCharacterImages(siteRoot) {
@@ -103,15 +103,15 @@ function watchCharacterImages(siteRoot) {
     clearTimeout(pendingScan);
     pendingScan = setTimeout(() => {
       try {
-        console.log(`已同步角色图鉴图片 ${writeCharacterCatalog(siteRoot)} 张。`);
+        console.log(`已同步历版角色素材 ${writeCharacterCatalog(siteRoot)} 张。`);
       } catch (error) {
-        console.error("图鉴索引更新失败：", error.message);
+        console.error("历版素材索引更新失败，", error.message);
       }
     }, watchDelay);
   });
   try {
     // 先开始监听再生成一次索引，覆盖刚启动期间的目录变动。
-    console.log(`已同步角色图鉴图片 ${writeCharacterCatalog(siteRoot)} 张，正在监听目录。`);
+    console.log(`已同步历版角色素材 ${writeCharacterCatalog(siteRoot)} 张，正在监听目录。`);
   } catch (error) {
     watcher.close();
     throw error;
@@ -122,5 +122,5 @@ function watchCharacterImages(siteRoot) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const siteRoot = fileURLToPath(new URL("../", import.meta.url));
   if (process.argv.includes("--watch")) watchCharacterImages(siteRoot);
-  else console.log(`已同步角色图鉴图片 ${writeCharacterCatalog(siteRoot)} 张。`);
+  else console.log(`已同步历版角色素材 ${writeCharacterCatalog(siteRoot)} 张。`);
 }

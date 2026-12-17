@@ -1,47 +1,82 @@
 # 晴空纪
 
-《晴空纪》项目资料库。首页默认进入「世界」，主导航可切换至「企划」「系统策划方案」与「技术方案」。
+《晴空纪》官网与游戏开发资料库。直接在浏览器中打开 [index.html](index.html) 即可离线查阅，无需安装网页依赖。首页通往「世界」「图鉴」「企划」「系统」和「技术」。按 `/` 或 `Ctrl+K`（macOS 用 `⌘K`）可搜索全站。
 
-## 本地预览
+- [世界地图](index.html#geography)可切换地形、地域和邦域行旅图，按[国家](index.html#realm-6)、[据点](index.html#site-towers)和[地域](index.html#region-storm-mountain)定位。
+- [生灵图鉴](index.html#bestiary)只有子种族和所属个体两层。可按族群、出没地域或关键词筛选，也可直接打开[暴风龙](index.html#species-storm)和[个体立绘](index.html#unit-storm-01)。
+- [企划](index.html#planning)连接世界、同伴、战斗与家园的设计目标。[系统](index.html#systems)收录判定规则、参数和试算。[技术方案](index.html#technology)收录画风、建模、场景白模和历版素材。
+- 美术和关卡制作可直接查阅[图鉴与场景索引](参考资料/图鉴与场景索引.md)及[原画提示词](参考资料/图鉴绘制提示词.md)。索引按中文名称列出插图、透明 PNG 和可导入建模软件的 GLB。
 
-用浏览器打开仓库根目录的 `index.html` 即可访问主页。角色立绘更新后，按下文生成正式资源并刷新页面。
+## 维护世界与规则
 
-## 补充资料
+`index.html` 存放栏目和策划正文。`app.js` 负责导航、搜索、图鉴、图片查看和首页交互。`world.js` 负责地图、世界资料、系统表格与试算。`styles.css` 维护桌面及移动布局。图标和许可位于 `assets/ui/`。
 
-- 世界背景、地域和种族规则收录在 `data.js` 的 `world` 中。国家与城镇说明分别收录在 `world.realmProfiles` 和 `world.siteProfiles`，以地图中的国家编号和据点 ID 对应。名录可用 `#realm-6` 这类锚点直接展开对应国家，点击据点名可打开大图定位。独立据点用 `realm: 0`，归属待定用 `realm: null`。
-- 货币页 `#currencies` 与道具图鉴共用 `currencies` 及 `assets/currencies.svg`。魔素源页 `#mana-sources` 的生态条目来自 `manaEcology`，成因未明的地点收录在 `world.manaSites` 中，按国家编号关联名录。
-- 各国制药记录填在 `world.realmProfiles` 中相应国家的 `pharmacy` 数组里。药名和品质与药效表一致，`status` 区分研制成果、制作品质与量产情况。国家名录、药品图鉴与系统策划的 `#medicine-origins` 共用这些记录。
-- 图鉴的资料条目编入 `data.js` 的 `groups`，用 `type` 标明「魔物」「人物」或「道具」。条目可通过 `pictures` 收录设定附图，通过 `facts` 填写自定义字段。角色立绘按下方目录规则管理。
-- 药品图鉴和系统策划的 `#medicines` 对照表共用 `data.js` 中的 `medicines`，药效按白、绿、蓝、紫、橙、红、暗金排列。属性、装备性能和伤害结算分别见 `index.html` 的 `#status-effects`、`#equipment-performance`、`#damage-resolution`，修改伤害或消耗公式时同步核对 `app.js` 的 `bindDamagePreview`。
-- 世界的「装备」「家园」页签、道具图鉴与系统策划共用 `data.js` 的 `weaponTypes`、`crops`、`trees`、`farmTools` 和 `miningYields`。图标收录在 `assets/field-guide.svg`。作物的 `days` 表示首熟天数，`amount` 表示单次产量，`repeat.limit` 包含首次收获。采收日程按每日浇水、成熟当天采收推算。
-- 行进与游泳、形态与装备槽、武器与技能分别见 `#movement`、`#equipment-slots`、`#weapon-skills`。家园系统目录见 `#homestead-system`，置地与安保见 `#land-rights`。晴空历 `#calendar` 和地税试算 `#land-tax` 共用 `world.calendar` 的季节和收税日。修改征税或没收规则时同步核对 `app.js` 的 `renderCalendar`、`bindLandPreview` 以及世界法则和家园页的说明。
-- 地图图件放在 `assets/map/`，对应专题和原图尺寸填写在 `world.maps`。网页缩览与大图共用百分比坐标和建筑贴纸。
-- 邦域行旅图的疆域、聚落和陆路共用 `assets/map/atlas.json`。坐标参照 1344 × 889 的手标稿，相邻国家反向复用同一串界线节点。道路两端引用聚落或路口的 ID，中间拐点写在 `via`。修改后，用装有 Pillow 和中文字体的 Python 3.10 或更新版本运行 `python scripts/render-atlas.py`，同步生成邦域行旅图和网页坐标数据 `assets/map/journey-atlas.js`。
-- 信仰与机构、企划、系统策划方案和技术方案可以在 `index.html` 的相应栏目中补充。种族好感度、魔物进阶、恶魔召唤、魔王身份和族内品质条目由 `world.loreSections` 维护，通过 `systemChapter` 关联对应章节。特技和魔王种的内部判定收录在 `world.hiddenRules`。公会职称、任务难度与七档品质色的对照表在 `index.html` 的 `#quality-ranks` 中。
+- 世界设定集中在 `data.js` 的 `world`。国家与据点的资料分别放在 `realmProfiles`、`siteProfiles`，按地图编号关联。独立据点用 `realm: 0`，归属未定用 `realm: null`。未证实的身份、传闻和待定规则在正文中单独标明。
+- 族群关系、命名与进阶、召唤、魔王身份和品质见 `world.loreSections`。用 `systemChapter` 关联系统章节、`profiles` 关联子种族。内部判定见 `world.hiddenRules`。野外个体的别称不代表已完成受名进阶。
+- 货币、魔素、药品、装备和家园资料归到「世界」与「系统」。`manaEcology` 与 `manaSites` 分别记录魔素生态和成因未定的地点。`medicines` 按白、绿、蓝、紫、橙、红、暗金排列药效。各国 `pharmacy` 须与药名一致，区分研制、品质和量产情况。
+- `weaponTypes`、`crops`、`trees`、`farmTools`、`miningYields` 是相关表格的数据源。作物 `days` 为首熟天数，`amount` 为单次产量，`repeat.limit` 包含首次收获。日程按每日浇水、成熟当天采收推算。
+- 战斗公式改动须同步核对 [伤害结算](index.html#damage-resolution)与 `world.js` 的 `bindDamagePreview`。[晴空历](index.html#calendar)与[地税](index.html#land-tax)共用 `world.calendar`。征税、没收与收税日改动须同步核对 `renderCalendar`、`bindLandPreview` 和世界法则。
 
-## 角色图鉴图片
+### 地图
 
-标准立绘在 `参考资料/素材/标准化角色素材/大种族/子种族XX/skinXX/XX.png`。例如，`恶魔/魅魔01/skin01/01.png` 是魅魔01的第一套皮肤的第一张全身立绘。
+图件放在 `assets/map/`，原图尺寸与专题说明见 `world.maps`。疆界、地名、聚落和陆路以 `assets/map/atlas.json` 为准。坐标参照 1344 × 889 的手标稿。相邻国家反向复用界线节点，道路两端引用聚落或路口 ID，中间拐点填入 `via`。改名时同时检查正文、图鉴栖地和场景说明。
 
-- 每种子种族、每个角色下的皮肤、每套皮肤下的图片各自从 `01` 连续编号。没有细分名称的种族沿用大种族名，如 `龙族/龙族01`。
-- 同一角色卡可切换不同皮肤。同套衣装的各个角度或姿势放在同一个 `skinXX`。全身立绘统一采用 1080 × 1440 的单帧 8 位 RGBA PNG，背景透明。一般站姿的承重鞋底距底边 100 像素（y=1340），尾尖与衣摆可越线。坐姿、跳跃等按原画定位。
-- 建模资料放在对应皮肤的同级目录 `skinXX_data`，使用原分辨率的白底单帧 PNG。图鉴在该皮肤的立绘之后依次展示 `01_正面.png`、`02_左侧.png`、`03_背面.png`、`04_右侧.png` 和 `05_细节.png`。左右以角色自身为准，建模图的缩略图等比缩小，保留完整画布。
-- 正式大图和缩略图由标准化目录统一生成，分别放入 `assets/character-references/images` 和 `assets/character-references/thumbs`。两处都镜像原目录结构，使用无损 WebP。大图保留原始尺寸，缩略图按图鉴卡片比例对称收窄两侧的全透明留白，保留完整人物。
+在邦域行旅图中选择道路，或搜索[万叶林径](index.html#road-crown-relay)等路名，可高亮全程、查阅沿途据点和 `travel` 记录。同名路段使用相同的道路类别，按首尾相接的顺序填写。图上的顺序用于串联据点，不能据此推算单行限制、通行时间或实际里程。
 
-增删或调整标准化图片后，用 Node.js 22 或更新版本以及装有 Pillow 的 Python 3.10 或更新版本，在根目录运行以下命令。脚本会同步官网大图、缩略图和 `catalog.js`。
+安装 Python 3.10 或更新版本、Pillow 和中文字体后运行以下命令，同步生成地域图、邦域行旅图及 `assets/map/journey-atlas.js`。
 
 ```sh
-python scripts/sync-character-portraits.py
+python scripts/render-atlas.py
 ```
 
-## 静态部署
+### 子种族与个体
 
-在仓库根目录运行以下命令，将网页和静态资源打包到 `pakage/`。
+族群资料放在 `peoples.js`，通过 `world.regions[].species` 关联地域。野外资料放在 `wildlife.js`，在条目的 `regions` 填写地域 ID。沿用现有条目结构，写明栖地、体貌、习性、能力限制和当地人的相处方式。每个子种族至少有一个 `units` 个体，写清名字或别称及可辨认的个体经历。
+
+子种族 ID 和个体在 `units` 中的顺序决定文件名与链接。请保留已有顺序，新个体追加在末尾。以暴风龙为例，文件放在 `assets/atlas/`。
+
+| 用途 | 文件 | 要求 |
+| --- | --- | --- |
+| 子种族插画 | `scenes/storm.webp` | 1254 × 1254，表现栖地和共同行为 |
+| 列表缩略图 | `thumbs/storm.webp` | 530 × 530 |
+| 个体立绘 | `units/storm-01.png` | 单帧 8 位 RGBA，透明背景，无道具，完整单体，留出透明边 |
+| 个体缩略图 | `portraits/storm-01.webp` | 保持透明，等比缩小 |
+
+画风参考资料空间的[日系动漫风](page://page_532f5fe590608191ab6da1041266eadc)。人物使用 1080 × 1440 画布、成束发型和简洁服装。非人形保留自然比例。在个体大图中切换浅色底、深色底和透明格，可检查发梢、翼缘和半透明部分。下载的 PNG 始终保留原始透明通道。
+
+插图和立绘都要按设定逐一检查肢体、角根、翼和尾巴的数量与连接关系。暴风龙有两条前腿、两条后腿、独立双翼、左右各一支头角和一条尾巴。图像格式检查无法代替造型复核。
+
+### 场景原画和通行白模
+
+横幅、移动端竖图、九国首府和企划插图在 `assets/key-art/`。从[场景与建筑](index.html#scene-design)或国家详情打开白模，可旋转总览、切换视点、按路线行走并下载 GLB。白模仅覆盖说明列出的街区和建筑。尺寸为试排值，开放范围以各场景说明为准。
+
+在 `assets/studies/<场景 ID>.js` 中维护建筑、地形、路线、视点与说明。共用几何和查看器分别在 `mesh.js`、`render.js`、`viewer.js`。新增场景时同步 `scripts/studies.mjs` 的 `sceneIds`、原画及网页入口。GLB 以米为单位，Y 轴朝上，按部件分组，场景 `extras` 保存路径折点、视点和备注。变更后重新导出并更新索引。
 
 ```sh
+node scripts/studies.mjs
+node scripts/reference-index.mjs
+```
+
+路线预检按身高 1.8 米、半径 0.36 米、步高容差 0.21 米，以不大于 0.18 米的间隔检查支撑面和净空。路线上方的查看视点高 1.65 米。正式制作仍须在游戏内复测碰撞、寻路、镜头、坐骑和不同体型的通过性。
+
+### 历版角色素材
+
+[技术栏目的历史图稿](index.html#character-references)保留原有衣装与姿态。仅在更新这批资料时执行以下同步。当前图鉴的立绘单独维护在 `assets/atlas/`。
+
+- 源文件按 `参考资料/素材/标准化角色素材/大种族/子种族XX/skinXX/XX.png` 存放，角色、衣装和姿态各自从 `01` 连续编号。立绘为 1080 × 1440 单帧 8 位 RGBA PNG。一般站姿鞋底在 y=1340，尾尖和衣摆可越线。
+- 运行 `python scripts/sync-character-portraits.py` 将全身立绘转换为无损 WebP 大图、缩略图和 `assets/character-references/catalog.js`。仅需按已有 WebP 刷新目录时可运行 `node scripts/character-catalog.mjs`。索引只收录编号立绘。
+
+## 检查与静态打包
+
+在仓库根目录运行，建议使用 Node.js 24，无需安装 npm 依赖。检查覆盖地名、资料关联、站内链接、图片规格和透明边、场景路线以及 GLB 是否与源码一致。
+
+```sh
+node scripts/check-site.mjs
+node scripts/check-studies.mjs
+node scripts/reference-index.mjs --check
 node scripts/build-site.mjs
+node scripts/check-site.mjs pakage
+node scripts/check-studies.mjs --all pakage
 ```
 
-日常修改在仓库根目录进行。打包时自动扫描角色图片并生成部署用图鉴索引。`pakage/` 每次打包重新生成，并由 Git 忽略。
-
-使用 GitHub Pages 时，在 **Settings → Pages → Source** 选 **GitHub Actions**。工作流运行上述命令，再将 `pakage/` 上传为 Pages 部署产物。 [GitHub Pages 发布设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+打包脚本会重建 Git 忽略的 `pakage/`，按其中的历版图片刷新索引。旧版 `assets/species/` 和地图标注底稿只留在仓库。静态托管时上传 `pakage/` 的内容，保留目录结构，GLB 的媒体类型为 `model/gltf-binary`。

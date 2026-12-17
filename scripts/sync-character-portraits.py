@@ -1,4 +1,4 @@
-"""将标准化全身立绘同步为主站的无损 WebP、缩略图与图鉴索引。"""
+"""将标准化全身立绘同步为历版角色素材的无损 WebP、缩略图与索引。"""
 
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -21,7 +21,7 @@ WEBSITE = Path("assets/character-references")  # 官网立绘与索引的发布�
 CATALOG = Path(__file__).with_name("character-catalog.mjs")  # 官网与打包共用的索引生成器。
 CANVAS = (1080, 1440)  # 全身立绘画布，复制时不改变大小。
 THUMBNAIL = (320, 400)  # 等比缩小后缩略图的最大宽和高。
-CARD_RATIO = 4 / 5.5  # 与 styles.css 中的 .species-card__image.is-portrait 一致。
+CARD_RATIO = 4 / 5.5  # 沿用历版角色卡的画布比例。
 PICTURE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"}  # 可识别的图片扩展名。
 
 
@@ -131,7 +131,7 @@ def sync(root):
             ["node", "--input-type=module", "-e", generator, str(staged_root)], text=True
         )
         if int(indexed.strip()) != len(pictures):
-            raise ValueError("图鉴索引数量和源立绘数量不一致。")
+            raise ValueError("历版素材索引数量和源立绘数量不一致。")
         if same_assets(website, staged):
             print(f"官网 {len(pictures)} 张全身立绘已同步。")
             return

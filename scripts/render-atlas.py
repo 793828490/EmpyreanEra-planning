@@ -1,4 +1,4 @@
-"""把 atlas.json 的疆域、道路和定居点绘制为邦域行旅图。依赖 Pillow。"""
+"""由原始地图与 atlas.json 生成地域图、邦域行旅图和网页坐标。依赖 Pillow。"""
 
 from functools import lru_cache
 from itertools import pairwise
@@ -20,6 +20,8 @@ DARK, LIGHT = "#142a2b", "#faebc7"
 LETTER_FILL, LETTER_OUTLINE = "#f4f4f6", "#101827"
 # 地域图原绘「晴空纪」所在区域，保留原题字的形状和颜色。
 CREST_BOX = (16, 6, 250, 84)
+# 原绘瀑布注记为简称。两份发布用地图都用完整地名，保留无损原稿。
+FALLS_BOX = (531, 265, 636, 316)
 # 保持原交通图的三级道路识别方式，参数依次为线色、线宽、实线长和间隔。
 ROAD_STYLE = {
     "main": ("#ffcb69", 3.6, 0, 0),
@@ -68,32 +70,39 @@ def map_font(size):
     raise RuntimeError("缺少地图所需的中文字体，请安装华文宋体、宋体或 Noto Serif CJK。")
 
 
-class JourneyMap:
-    """邦域行旅图的绘图画布，由地域底图构造，并支持半透明线面。"""
+class AtlasMap:
+    """共用原绘地貌与排字样式的地域图和行旅图。"""
 
     # 画布图像用于导出，排印工具在同一张图像上增绘图层。
     image: Image.Image
     draw: ImageDraw.ImageDraw
 
-    def __init__(self):
-        """读取地域图和无字地形图，准备移除疆域内地名后的共用底图。"""
+    def __init__(self, *, journey):
+        """行旅图给疆域题字腾出空间，地域图保留原有地貌与标注。"""
         with Image.open(MAP_DIR / "晴空纪-世界地图.png") as regional_image:
             base = regional_image.convert("RGB")
         with Image.open(MAP_DIR / "晴空纪-地形.png") as terrain:
             if base.size != (MAP_W, MAP_H) or terrain.size != base.size:
                 raise ValueError("地图底图尺寸应为 1536×1024，请核对点位校准。")
-            # 用两张底图的差异提取原题字，增强地形对比度后恢复题字的白色字面与描边。
-            crest = base.crop(CREST_BOX)
-            underlying = terrain.crop(CREST_BOX).convert("RGB")
-            crest_mask = ImageChops.difference(crest, underlying).convert("L").point(lambda p: min(255, p * 4))
-            for box in REGIONAL_LABELS.values():
-                base.paste(terrain.crop(box).convert("RGB"), box[:2])
-        # 统一地貌明度，给疆域填色、小路与村镇点位留出可读对比度。
-        base = ImageEnhance.Color(base).enhance(0.76)
-        base = Image.blend(base, Image.new("RGB", base.size, DARK), 0.16)
-        base.paste(crest, CREST_BOX[:2], crest_mask)
+            base.paste(terrain.crop(FALLS_BOX).convert("RGB"), FALLS_BOX[:2])
+            if journey:
+                # 用两张底图的差异提取原题字，调整地貌明度后恢复原题字。
+                crest = base.crop(CREST_BOX)
+                underlying = terrain.crop(CREST_BOX).convert("RGB")
+                crest_mask = ImageChops.difference(crest, underlying).convert("L").point(lambda p: min(255, p * 4))
+                for box in REGIONAL_LABELS.values():
+                    base.paste(terrain.crop(box).convert("RGB"), box[:2])
+                base = ImageEnhance.Color(base).enhance(0.76)
+                base = Image.blend(base, Image.new("RGB", base.size, DARK), 0.16)
+                base.paste(crest, CREST_BOX[:2], crest_mask)
         self.image = base.resize((scaled(MAP_W), scaled(MAP_H)), Image.Resampling.LANCZOS)
         self.draw = ImageDraw.Draw(self.image, "RGBA")
+        self.text((585, 287), "星落瀑布", 23, color="#e9eaf0" if journey else LETTER_FILL)
+
+    def save(self, name):
+        """发布原图尺寸的 WebP，让三个专题共用同一坐标系。"""
+        image = self.image.resize((MAP_W, MAP_H), Image.Resampling.LANCZOS)
+        image.save(MAP_DIR / name, quality=94, method=6)
 
     def text(self, xy, words, size, anchor="mm", color=LETTER_FILL):
         """在 xy 处以 size 和 color 排印 words，anchor 指定地名居中或题字左对齐。"""
@@ -190,9 +199,29 @@ def road_segments(points, on, off):
                 phase = 0
 
 
+def trail_data(data):
+    """按手标稿顺序拼接同一路名的连续路段，保留原图上的拐点与行旅记录。"""
+    places = {site["id"]: (site["x"], site["y"]) for site in data["sites"] + data["junctions"]}
+    paths = {}
+    for edge in data["roads"]:
+        name, start, end = edge["name"], edge["from"], edge["to"]
+        path = paths.setdefault(name, {
+            "name": name, "kind": edge["kind"], "stops": [start], "points": [places[start]], "notes": []
+        })
+        if start != path["stops"][-1] or edge["kind"] != path["kind"]:
+            raise ValueError(f"{name} 在 {start} 的路段衔接或类别有误")
+        path["stops"].append(end)
+        path["points"].extend([*edge["via"], places[end]])
+        if edge.get("travel"):
+            path["notes"].append(edge["travel"])
+    for path in paths.values():
+        path["id"] = f'{path["stops"][0]}-{path["stops"][-1]}'
+        path["points"] = " ".join(f"{x:.2f},{y:.2f}" for x, y in (point(*p) for p in path["points"]))
+    return list(paths.values())
+
+
 def web_data(data):
-    """把 data 中供网页使用的国名、点位和道路配色导出，坐标相对整图宽高。"""
-    # 只向网页发送展示字段，国界多边形与道路拐点已经画在底图中。
+    """据点按百分比定位，道路高亮层和底图共用原生像素坐标。"""
     realms = [{key: realm[key] for key in ("id", "name", "people", "capitalTitle", "color") if key in realm}
               for realm in data["realms"]]
     sites = []
@@ -202,12 +231,15 @@ def web_data(data):
         entry.update(x=round(100 * x / MAP_W, 4), y=round(100 * y / MAP_H, 4))
         sites.append(entry)
     roads = {kind: {"color": style[0]} for kind, style in ROAD_STYLE.items()}
-    return {"realms": realms, "sites": sites, "roads": roads}
+    junctions = {node["id"]: node["name"] for node in data["junctions"]}
+    return {"realms": realms, "sites": sites, "roads": roads, "junctions": junctions, "trails": trail_data(data)}
 
 
 def render_atlas(data):
     """用同一份 data 生成网页底图与可在本地直接使用的点位数据文件。"""
-    journey = JourneyMap()
+    payload = json.dumps(web_data(data), ensure_ascii=False, indent=2)
+    AtlasMap(journey=False).save("晴空纪-地域.webp")
+    journey = AtlasMap(journey=True)
     journey.draw_borders(data["realms"])
     journey.draw_roads(data)
     journey.draw_places(data)
@@ -215,13 +247,10 @@ def render_atlas(data):
     journey.text((625, 222), "孤帆岛", 22, color="#e9eaf0")
     journey.text((1390, 530), "赤炉大火山", 30, color="#e9eaf0")
     journey.text((36, 92), "邦域行旅图", 43, "lt")
-    # 采样回地域图的原始尺寸，兼顾切换专题时的画面比例和网页加载大小。
-    image = journey.image.resize((MAP_W, MAP_H), Image.Resampling.LANCZOS)
-    image.save(MAP_DIR / "晴空纪-邦域行旅图.webp", quality=94, method=6)
-    payload = json.dumps(web_data(data), ensure_ascii=False, indent=2)
+    journey.save("晴空纪-邦域行旅图.webp")
     # 用普通脚本同时兼容 file:// 本地预览和静态站点。
     (MAP_DIR / "journey-atlas.js").write_text(
-        f"// 由 scripts/render-atlas.py 生成。记录邦域行旅图的势力、据点及道路图例。\n"
+        f"// 由 scripts/render-atlas.py 生成。记录邦域行旅图的势力、据点、路口与陆路。\n"
         f"window.JOURNEY_ATLAS = {payload};\n", encoding="utf-8", newline="\n")
 
 
