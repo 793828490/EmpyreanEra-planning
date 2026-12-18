@@ -71,12 +71,13 @@
     return `<p class="rule-note"><strong>待定</strong>　${text(description)}</p>`;
   }
 
-  // 七档品质与九级职称按升序对应。颜色仅辅助辨识，文本保留完整含义。
+  // 九阶只按字母顺序计差。共用同一品质色的两阶也要分别计数。
   const grades = [
-    ["白", "F、E", "white"], ["绿", "D、C", "green"], ["蓝", "B", "blue"],
-    ["紫", "A", "purple"], ["橙", "S", "orange"], ["红", "SS", "red"], ["暗金", "SSS", "dark-gold"]
+    ["白", ["F", "E"], "white"], ["绿", ["D", "C"], "green"], ["蓝", ["B"], "blue"],
+    ["紫", ["A"], "purple"], ["橙", ["S"], "orange"], ["红", ["SS"], "red"], ["暗金", ["SSS"], "dark-gold"]
   ];
-  /** 保留品质名称，缺少颜色显示时仍可从文字核对等级。 */
+  const ranks = grades.flatMap(([, letters]) => letters);
+  /** 保留品质名称，缺少颜色显示时仍可从文字核对档位。 */
   function gradeLabel(name) {
     const tone = grades.find(([label]) => label === name)?.[2];
     return `<span class="rule-grade" data-tone="${tone}">${text(name)}档</span>`;
@@ -84,10 +85,152 @@
 
   // 成长点数、职业与子种族关系分开登记，方便单独检索隐藏条件。
   const growth = "角色与成长";
+  const numberFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+  const percentage = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
+
+  addPage(growth, "combat-ranks", "战斗力阶级与属性成长",
+    "游戏没有角色等级。每个单位都有战斗力阶级，野生战斗单位在出生时定阶，玩家角色的阶级就是公会评级。", [
+      ["rank-sources", "九阶与评级来源",
+        `<p>战斗力阶级从低到高依次为 <strong>${ranks.join(" → ")}</strong>。每相邻两档相差一阶，S 到 SSS 相差两阶。</p>` +
+        table(["对象", "评级依据", "用途"], [
+          ["野生战斗单位", "系统在个体出生时决定评级。", "生成个体属性。被击杀时取这一个体的评级。"],
+          ["玩家角色", `以${link("guild-ranks", "自由公会评级")}为准。`, "公会评级提高时，一次性增加各项属性。"],
+          ["玩家击杀结算", `从自身各项属性推算${link("true-rank", "隐性真实评级")}。`, "与被击杀单位比较，计算经验收益。此项不改变公会评级。"]
+        ]) +
+        pending("玩家取得首次公会评级前的阶级与初评结算时点，以及其他单位的定阶方式。")],
+      ["rank-growth", "种族初始属性与个性增长值",
+        `<p>每个种族分别设定${link("base-attributes", "各项属性")}的初始值、F 至 SSS 九个不同的评级成长倍率，以及隐藏的${link("kill-experience", "被击杀基础经验值")}。同一阶的各项属性共用本种族该阶的倍率。</p>
+         <p>单位出生时确定<strong>个性增长值</strong>，即各项属性在各阶的增长区间。野生单位从 F 阶算到出生评级，首尾都计入。每一阶的每一项属性都在自己的区间内独立抽取一个整数，包含两端。</p>` +
+        formula("某属性的当阶增量 = 该属性本阶随机值 × 本种族该阶成长倍率",
+          "出生属性 = 种族初始值 + 从 F 到出生评级的各阶增量之和") +
+        `<p>F 阶也要计算一次增长。B 阶要依次计入 F、E、D、C、B 共五次。初始值只加一次，倍率只乘当阶抽取的数值。</p>` +
+        pending("各族的正式初始值、九阶成长倍率、个性增长区间的生成规则和小数精度。")],
+      ["fang-wolf-example", "牙狼算例 · 同阶个体差异",
+        `<p>曙辉原野的${link("species-gale-fang", "牙狼")}甲出生时为 B 阶。从 F 到 B，每一阶都分别在体能 3～5、魔素 2～3、速度 5～7 的区间内抽取。下表假设五阶倍率依次为 1、2、3、4、5，每格列出抽取值与当阶倍率。</p>` +
+        table(["牙狼甲", "体能", "魔素", "速度"], [
+          ["种族初始值", 10, 5, 20],
+          ["个性增长值", "3～5", "2～3", "5～7"],
+          ["F", "4 × 1", "3 × 1", "6 × 1"],
+          ["E", "3 × 2", "2 × 2", "5 × 2"],
+          ["D", "5 × 3", "2 × 3", "7 × 3"],
+          ["C", "4 × 4", "3 × 4", "6 × 4"],
+          ["B", "5 × 5", "2 × 5", "7 × 5"],
+          ["出生属性", "<strong>76</strong>", "<strong>40</strong>", "<strong>116</strong>"]
+        ], "B 阶牙狼 · 倍率和抽取结果仅供演算") +
+        formula("体能 = 10 + 4×1 + 3×2 + 5×3 + 4×4 + 5×5 = 76") +
+        `<p>同为 B 阶的牙狼乙，假如只有最后一次体能抽取从 5 变为 3，最终体能就是 66。两头牙狼的阶级相同，体能相差 10 点。${link("companion-forms", "查看牙狼成为同伴后的形态差异")}。</p>`],
+      ["guild-growth", "玩家角色的公会晋阶",
+        `<p>玩家每项属性的个性增长值固定为 <strong>5～5</strong>。公会评级提高时，按本种族新达到的每一阶计算增量，一次性加到各项属性上。已经结算过的阶级不重复计算。</p>` +
+        formula("每项属性本次增加值 = 5 × 本种族本次新增各阶的成长倍率之和") +
+        `<p>首次计算时从 F 累加至初评所在阶。此后若从 D 晋至 B，只加 C 与 B 两阶。若该族这两阶的倍率分别为 4、5，每项属性一次增加 5 × (4 + 5) = 45。</p>
+         <p>公会另按专长${link("guild-professions", "认定职业")}。玩家还可用${link("experience-conversion", "经验兑换能力点")}自由加点。加点会影响隐性真实评级，公会晋阶仍须经公会评定。</p>`]
+    ]);
+
+  // 经验提案。正负阶差互为倒数，距离越远，再跨一阶时的倍率变化越大。
+  function experienceFactor(gap) {
+    return 2 ** (gap * (8 + Math.abs(gap)) / 16);
+  }
+
+  // 示例种族 F 至 SSS 的成长倍率依次取 1 至 9，每阶固定增长 5 × 该阶倍率。
+  const sampleThresholds = ranks.map((_, i) => 5 * (i + 1) * (i + 2) / 2);
+  const sampleAttributes = [
+    ["xp-stamina", "体能上限", 20], ["xp-mana", "魔素上限", 10], ["xp-speed", "速度", 15]
+  ];
+  const xpFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 5 });
+
+  // 仅在显示时取近似值。临界分数不显示成已经到达的门槛，余数也不能显示成 100。
+  function formatGrowth(value) {
+    const label = xpFormat.format(value);
+    return !Number.isInteger(value) && !label.includes(".") ? String(value) : label;
+  }
+
+  function experienceFields() {
+    const ids = sampleAttributes.map(([id]) => id).join(" ");
+    return `<div class="rule-preview xp-preview" role="group" aria-label="击杀经验试算">
+      <p><strong>玩家属性</strong>　点选阶级填入示例属性。</p>
+      <div class="xp-scale" role="group" aria-label="各阶示例门槛">
+        ${ranks.map((rank, i) => `<button type="button" aria-label="填入 ${rank} 阶示例属性，门槛 ${sampleThresholds[i]}">
+          <b>${rank}</b><span>${sampleThresholds[i]}</span></button>`).join("")}
+      </div>
+      ${sampleAttributes.map(([id, label, base]) => numberField(id, label, base + sampleThresholds[ranks.indexOf("B")])).join("")}
+      <p><strong>击杀结算</strong></p>
+      <label>敌方评级<select id="xp-target">${ranks.map((rank, i) =>
+        `<option value="${i}"${rank === "A" ? " selected" : ""}>${rank}</option>`).join("")}</select></label>
+      ${numberField("xp-base", "敌方基础经验", 20)}
+      ${numberField("xp-remainder", "已有经验", 95)}
+      <output for="${ids} xp-target xp-base xp-remainder" id="xp-results"></output>
+    </div>`;
+  }
+
+  function mountExperience(root) {
+    if (!root.isConnected) return;
+    const buttons = root.querySelectorAll(".xp-scale button");
+    const fields = sampleAttributes.map(([id]) => root.querySelector("#" + id));
+    buttons.forEach((button, i) => button.addEventListener("click", () => {
+      fields.forEach((field, j) => { field.value = sampleAttributes[j][2] + sampleThresholds[i]; });
+      fields[0].dispatchEvent(new Event("input"));
+    }));
+    preview(root, "xp-results", (stamina, mana, speed, enemy, base, previous) => {
+      const values = [stamina, mana, speed].map(field => field.valueAsNumber);
+      const score = values.reduce((sum, v, i) => sum + (v - sampleAttributes[i][2]), 0) / values.length;
+      const valid = Number.isFinite(score) && values.every(value => value >= 0);
+      const rank = valid ? Math.max(0, sampleThresholds.findLastIndex(t => score >= t)) : -1;
+      buttons.forEach((button, i) => button.setAttribute("aria-current", String(i === rank)));
+      if (!valid) return ["请填写有效的非负属性值。"];
+      const own = `属性得分 ${formatGrowth(score)} · 隐性真实评级 ${ranks[rank]}`;
+      const initial = base.valueAsNumber, carry = previous.valueAsNumber;
+      if (!(initial >= 0 && carry >= 0 && carry < 100)) {
+        return [own, "基础经验须为非负数，已有经验须大于等于 0 且小于 100。"];
+      }
+      const gap = Number(enemy.value) - rank;
+      const factor = experienceFactor(gap);
+      const earned = initial * factor;
+      const total = carry + earned;
+      if (total > Number.MAX_SAFE_INTEGER) return [own, "经验数值过大，无法精确结算。"];
+      const sign = Number(factor.toFixed(5)) === factor && Number(earned.toFixed(5)) === earned ? "=" : "≈";
+      return [
+        `${own} · 阶差 ${gap > 0 ? "+" : ""}${gap}`,
+        `获得经验 ${formatGrowth(initial)} × ${formatGrowth(factor)} ${sign} ${formatGrowth(earned)}`,
+        `兑换 ${formatGrowth(Math.floor(total / 100))} 点能力点`,
+        `剩余经验 ${formatGrowth(total % 100)}`
+      ];
+    });
+  }
+
+  addPage(growth, "kill-experience", "击杀经验与能力点",
+    "玩家击杀敌人时，用自身属性推算的隐性真实评级与敌方评级比较。同阶获得敌方种族的全部基础经验，阶差越大，奖励或衰减越快。", [
+      ["experience-conversion", "每满 100 点兑换能力点",
+        `<p>每个种族都有隐藏的被击杀经验值，作为结算的基础经验。经验归击杀者所有，每满 <strong>100 点</strong>自动转为 <strong>1 点${link("point-types", "能力点")}</strong>，可自由分配。一次可兑换多点，余数留到下一次。</p>` +
+        formula("累计经验 = 已有经验 + 本次击杀经验", "新增能力点 = 向下取整(累计经验 ÷ 100)", "剩余经验 = 累计经验 − 100 × 新增能力点") +
+        `<p>例如已有 95 点经验，本次又获得 160 点，共 255 点，兑换 2 点能力点后余 55 点。兑换不会提升${link("guild-growth", "公会评级")}。</p>`],
+      ["true-rank", "隐性真实评级",
+        `<p>玩家的隐性真实评级由击杀时的各项属性推算。公会评级决定角色的${link("combat-ranks", "战斗力阶级")}，不直接代入经验公式。</p>
+         <h3>建议算法 · 与本族各阶的标准属性比较</h3>
+         <p>将每项常驻属性减去种族初始值，按各自的正权重求平均。计入晋阶和已分配能力点带来的增长。生命力、体能、魔素取上限，避免消耗资源改变收益。试算暂不计装备和临时效果。</p>` +
+        formula("属性得分 = Σ[(当前属性 − 本族初始值) × 该项权重] ÷ Σ各项权重",
+          "某阶门槛 = 5 × 本族从 F 到该阶的成长倍率之和") +
+        `<p>取属性得分达到的最高阶。低于 F 阶门槛仍按 F 计算，最高为 SSS。即使公会评级没变，玩家加点后也可能跨过下一阶门槛。</p>` +
+        pending("各项属性的权重，以及装备和临时效果是否计入真实评级。")],
+      ["experience-curve", "阶差与指数倍率",
+        `<p>${ranks.join("、")} 依次编号 0 至 8。用被击杀个体的评级减去玩家的隐性真实评级。敌方越强，经验增长越快。敌方越弱，经验衰减越快。</p>
+         <h3>建议公式 · 阶差越大，每多一阶的影响越大</h3>` +
+        formula("阶差 d = 敌方评级序号 − 玩家隐性真实评级序号", "经验倍率 M = 2 ^ [d × (8 + |d|) ÷ 16]", "本次击杀经验 = 敌方种族基础经验 × M") +
+        `<p>同阶时 d = 0，倍率为 1。敌方从同阶到高一阶，经验约乘 1.48，再高一阶约乘 1.61，再高一阶约乘 1.76。低相同阶数时取对应倍率的倒数。</p>` +
+        table(["相差阶数", "敌方较低", "敌方较高"], ranks.map((_, d) => [
+          d || "同阶", `× ${xpFormat.format(experienceFactor(-d))}`, `× ${xpFormat.format(experienceFactor(d))}`
+        ]), "建议倍率对照 · 按完整精度累计，仅展示时取近似值") +
+        `<p>例如玩家真实评级为 B，敌方种族基础经验为 20。击杀 F 阶个体得 2.5 点，B 阶得 20 点，SSS 阶得 160 点。</p>` +
+        pending("各族基础经验、指数系数与经验精度。相差八阶时，试算范围为 1/256 至 256 倍，是否限制单次收益需结合越阶击杀难度确定。")],
+      ["experience-preview", "击杀经验试算",
+        `<p>按建议公式试算。示例只取体能、魔素、速度三项，初始值分别为 ${sampleAttributes.map(([, , base]) => base).join("、")}，权重相等。九阶成长倍率依次取 1 至 9。</p>` +
+        experienceFields() +
+        `<p>将敌方评级改为 B，核对同阶收益。再把玩家体能上限从 95 改为 185，属性得分会从 75 升到 105，真实评级达到 A。</p>`]
+    ], mountExperience);
+
   addPage(growth, "growth-points", "点数与基础能力",
-    "角色有能力点、天赋点和特技点。三者分别用于提升基础数值、点亮天赋节点和取得特技。", [
+    "每满 100 点经验转化为 1 点可自由分配的能力点。天赋点用于点亮天赋节点，特技点用于取得特技。", [
       ["point-types", "点数分配", table(["点数", "投入对象", "判定方式"], [
-        ["能力点", link("base-attributes", "基础能力"), "玩家自由分配，按每项能力的转换公式换算增量。"],
+        ["能力点", link("base-attributes", "基础能力"), `${link("kill-experience", "击杀经验")}每满 100 点兑换 1 点。玩家自由分配，按各项能力的转换公式换算增量。`],
         ["天赋点", link("talent-board", "种族天赋盘"), "可集中投入一条分支，也可在多个方向点亮节点。"],
         ["特技点", link("hidden-settings", "候选特技"), "使用时先筛选候选列表，玩家再从中选择。特技点较为稀有。"]
       ]) + `<p>可分配能力点的项目包括体能、魔素、速度、精准、幸运、生命力，以及物理攻击力、物理防御力、魔法攻击力和魔法防御力。</p>
@@ -106,14 +249,14 @@
         ["幸运", "可提高部分命中、闪避、稀有掉落和魔物刷新的概率，也影响强化、打造和开宝箱时获得有利结果的机会。"],
         ["毒抗性", `同时降低${link("status-effects", "中毒伤害与持续时间")}。`],
         ["再生力", `提高生命力、魔素和体能的自然恢复速度，同时降低${link("status-effects", "流血伤害与持续时间")}。`]
-      ]) + `<p>出生时，角色已有少量物理和魔法攻防数值。这四项都可用能力点提升。结算时，主要加成通常来自${link("equipment-performance", "按性能折算的装备")}。${link("damage-resolution", "查看伤害试算")}</p>`]
+      ]) + `<p>自身属性由${link("combat-ranks", "种族初始值与阶级成长")}、能力点投入等共同决定。出生时已有的物理和魔法攻防数值都可用能力点提升。战斗时，攻防加成通常主要来自${link("equipment-performance", "按性能折算的装备")}。${link("damage-resolution", "查看伤害试算")}</p>`]
     ]);
 
   const awakeningRules = world.hiddenRules.filter(rule => rule.title.startsWith("魔王种"));
   addPage(growth, "professions", "职业与特技",
     "自由公会依据当前专长认定职业。角色可以兼修其他方向，特技候选由能力、天赋和前置特技共同决定。", [
       ["guild-professions", "公会职业认定", definitions(world.professionRules) +
-        `<p>${link("quality-ranks", "对照公会职称与任务难度")} · ${link("weapon-skills", "查阅技能的装备条件")}</p>`],
+        `<p>${link("quality-ranks", "对照公会职称与任务难度")} · ${link("guild-growth", "公会晋阶与属性成长")} · ${link("weapon-skills", "查阅技能的装备条件")}</p>`],
       ["talent-board", "种族天赋盘",
         `<p>各族有各自的天赋盘。投入越集中，相关专长通常越突出。关键节点的分支通向标志性能力。</p>` +
         table(["方向", "专长与能力"], [
@@ -127,12 +270,22 @@
     ]);
 
   addPage(growth, "race-affinity", "好感度与同伴",
-    "按角色与子种族分别记录好感度。非智慧魔物成为同伴后，命名、升级和进阶各自对应一次形态解锁。", [
+    "按角色与子种族分别记录好感度。魔物同伴解锁兽人形态后，玩家可在保留全部自身属性和换取更多装备槽之间选择。", [
       ["affinity-records", "子种族好感度", definitions(lore.get("race-affinity")) +
         `<p>例如，同一玩家的两名角色都与精灵、矮人来往，需分别保存 2 × 2 = 4 份好感度记录。</p>` +
         pending("各子种族的初始好感度、每次增加值，以及任务和剧情的解锁门槛。")],
-      ["companion-forms", "非智慧魔物的形态进阶", definitions(lore.get("companion-forms")) +
-        `<p>切换形态时按${link("equipment-slots", "对应的装备槽")}处理穿戴。每种进阶外观与装备形态之间的对应关系待定。</p>`]
+      ["companion-forms", "魔物与兽人形态切换",
+        `<p>敌方魔物成为我方伙伴时，沿用该个体${link("rank-growth", "出生时生成的属性")}。解锁兽人形态后，玩家可自由切换两种形态。切换时始终按同一份原始属性换算。</p>` +
+        table(["形态", "每项自身属性", "装备槽"], [
+          ["原始魔物形态", "保留原值的 100%", "使用原有槽位"],
+          ["兽人形态", "全部减半，取原值的 50%", `比魔物形态增加${link("form-slots", "装备槽")}`]
+        ]) +
+        `<p>以${link("fang-wolf-example", "B 阶牙狼甲")}为例，体能、魔素、速度原为 76、40、116，切换到兽人形态后为 38、20、58，切回后恢复为 76、40、116。其他自身属性同样换算，切换不会重新抽取个性增长值。</p>` +
+        pending("兽人形态的首次解锁条件、属性减半时的小数处理，以及切换时当前生命、魔素和体能存量如何换算。")],
+      ["companion-skins", "命名进阶与两类皮肤",
+        `<p>魔物形态和兽人形态各有自己的皮肤。先选已解锁的形态，再从对应的皮肤中挑选外观。换皮肤不改变形态的属性比例和装备槽。</p>` +
+        definitions(lore.get("companion-forms")) +
+        `<p>${link("species-gale-fang", "牙狼图鉴")} · ${link("species-werewolf", "苍冕山脉的狼人")}</p>`]
     ]);
 
   addPage(growth, "demon-summoning", "召唤与魔王",
@@ -145,18 +298,15 @@
         `<p>${link("quality-ranks", "核对身份品质")} · ${link("land-rights", "查阅境外置地资格")}</p>`]
     ]);
 
-  addPage(growth, "quality-ranks", "等级与品质",
-    "物品和装备的稀有度、公会职称、任务难度及族内身份共用七档品质色。只有职称和任务采用九级字母评级。", [
+  addPage(growth, "quality-ranks", "评级与品质",
+    "单位战斗力、公会职称和任务难度都采用 F 至 SSS 九阶。物品和装备的稀有度、公会职称、任务难度及族内身份共用七档品质色。", [
       ["guild-ranks", "公会职称与任务难度",
-        table(["品质色", "公会职称", "任务难度"], grades.map(([name, rank]) => [gradeLabel(name), rank, rank])) +
+        `<p>玩家角色的${link("combat-ranks", "战斗力阶级")}与公会评级一致。任务难度描述委托的危险程度。${link("kill-experience", "击杀经验")}按敌方评级与玩家隐性真实评级之差计算。</p>` +
+        table(["品质色", "公会职称", "任务难度"], grades.map(([name, letters]) => [gradeLabel(name), letters.join("、"), letters.join("、")])) +
         `<p>共用白档的 F、E 级和共用绿档的 D、C 级仍须显示字母，以便区分。暗金档的${link("art-specs", "界面规格")}与其他品质色分开处理。</p>`],
       ["identity-ranks", "族内地位与特殊身份", definitions(lore.get("quality-ranks")) +
         `<p>恶魔灵魂的颜色反映性格，和身份品质的底色分别记录。</p>`]
     ]);
-
-  // 每次渲染只绑定容器内的控件，卸载旧页或生成离屏搜索索引时都不会串页。
-  const numberFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
-  const percentage = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
 
   /** 创建带可读标签的数值输入。可留空的字段由各试算器解释空值。 */
   function numberField(id, label, value, { min = 0, max, step = "any", placeholder } = {}) {
@@ -290,7 +440,7 @@
     "分别结算生命力、魔素与体能。生命变化会联动另外两种资源，毒抗性和再生力则分别影响中毒与流血。", [
       ["resource-cost", "资源消耗与恢复",
         `<p>技能、魔法和特技各自消耗魔素、体能或两者。资源随时间恢复，也可以通过${link("medicines", "恢复药水")}或恢复技能补回。</p>
-         <p>粗估战力时，魔物、精灵或魔法师通常更看重魔素量，剑士或重骑士通常更看重体能。</p>`],
+         <p>粗估战力时，魔物、精灵或魔法师通常更看重魔素量，剑士或重骑士通常更看重体能。击杀经验结算另按${link("true-rank", "各项属性推算真实评级")}。</p>`],
       ["health-link", "生命变化的联动结算",
         `<p>所有比例都以对应资源自身的上限为基准。魔素和体能各有一份累计扣除量 <var>X</var>，单位为百分点，只累计生命下降所造成的扣除。</p>
          <h3>生命下降</h3>
@@ -336,9 +486,10 @@
           ["兽形态", "头饰、项链、戒指", "双手、铠甲、双腿部位的装备"],
           ["宠物形态", "无", "全部装备"]
         ]) +
-        `<p>穿戴后，相应部位显示装备模型。除武器强制显示外，其余部位可单独隐藏外观，装备仍处于穿戴状态。</p>
+        `<p>${link("companion-forms", "魔物同伴")}切换到兽人形态时，自身各项属性减半，可用槽位增加。切回魔物形态时，新增槽位的装备自动卸下。同一形态内更换皮肤不触发卸装。</p>
+         <p>穿戴后，相应部位显示装备模型。除武器强制显示外，其余部位可单独隐藏外观，装备仍处于穿戴状态。</p>
          <p>武器、铠甲和双腿装备各有自己的能耗。头饰、项链、戒指属于饰品，没有能耗。隐藏外观不影响${link("gear-cost", "装备损耗分摊")}。</p>` +
-        pending("卸下装备的存放位置、恢复形态后是否自动穿回、各类同伴进阶外观对应的装备形态。")],
+        pending("魔物和兽人形态与上表的对应关系、兽人形态具体新增哪些槽位、卸下装备的存放位置及恢复形态后是否自动穿回。")],
       ["weapon-skills", "武器自带的技能",
         `<p>一套连击只占一个攻击技能。短时间内连续施放时，动作和伤害随段数变化。徒手时，默认获得三段徒手连击。</p>` +
         weaponTable()],
@@ -594,7 +745,7 @@
   addPage(technology, "art-specs", "美术与地形",
     "日系三渲二风格，采用干净的赛璐璐平涂和细致线条。强化明暗、冷暖对比，保持中上饱和度。", [
       ["visual-language", "插画与界面",
-        `<p>画面保留清晰的色块和明暗层次，避免整体灰化。界面上的品质标识采用${link("quality-ranks", "七档概念色")}。暗金档以近黑色为底，镶亮金边，配金色等级字样。</p>` +
+        `<p>画面保留清晰的色块和明暗层次，避免整体灰化。界面上的品质标识采用${link("quality-ranks", "七档概念色")}。暗金档以近黑色为底，镶亮金边，配金色评级字样。</p>` +
         pending("插画的画幅、输出尺寸与交付格式，界面设计基准分辨率、屏幕适配方式与切图规格。")],
       ["terrain-lod", "模块化地形与 LOD",
         `<p>世界地形分模块制作。每个模块按观察距离切换细节层级，兼顾近景细节与远方轮廓。</p>` +

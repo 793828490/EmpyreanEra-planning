@@ -32,7 +32,7 @@ The Scale Camp, a small and sparsely populated nomad water and salt depot on the
 
 ### 砂鳞营居民外形校正
 
-以初版营地图和 `assets/species/10.jpg` 的蛇人设定图为输入，调整远景人物的形态。
+初版营地远景中的人物形态曾参照当时的蛇人设定图调整。现行造型见[蛇人图鉴](../index.html#species-serpentfolk)。
 
 Use case: precise-object-edit. Image 1 is the edit target, a wide 3:2 aerial medieval salt-camp painting. Image 2 is the canonical species guide for the salt workers' biological silhouette, human upper body and amber scaled serpentine tail. Make a precise small continuity correction only to the tiny workers scattered around the tents in image 1. Every visible worker must be an adult fantasy snake-person with a clearly HUMAN face, dark hair partly covered in a cream linen headscarf, fully clothed HUMAN torso with linen tunic and TWO human arms, attached from the waist down to a single amber-gold scaled snake tail trailing along the ground. They should have no snake heads, no reptilian snouts and no human legs. Keep their tiny size, scattered positions, basket-carrying activities and the exact 45-degree environmental view. Keep these workers as incidental details. Absolutely preserve the existing scene's scale, landscape painting style, horizon-free composition, 3:2 ratio, blue central canopy, semicircle of low red tents, stored jars, piles of salt, red stone desert cliffs, winding tracks and turquoise tidal salt flats. No additional characters, no close-up figure, no text or panels or watermark.
 

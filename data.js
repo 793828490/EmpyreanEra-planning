@@ -175,7 +175,7 @@ const farmTools = [
   }
 ].map(fieldItem);
 
-// 野生魔物的生态记录。同伴受名后的形态解锁另见系统策划。
+// 野生魔物的生态记录。同伴的形态和皮肤另见系统策划。
 const monsterEcology = [
   {
     title: "魔物的诞生与进化",
@@ -253,7 +253,7 @@ window.empyreanAtlasData = {
         "description": "黄沙掩埋了大片残垣，依稀还能看出往日的繁华。遗迹中央，一座残破的巨塔直入云端，相传足有一百层。塔内魔素异常浓郁，聚集了大批魔兽。越往高处攀，盘踞的魔兽越凶悍。",
         "site": "amber",
         "image": "amber-landmark",
-        "alt": "巨塔从沙丘与残拱间升入云中，拱道通往正门，破墙内露出石阶。",
+        "alt": "连拱石道从守卫的小篷前伸向巨门。环形塔壁没入云中，右侧缺口露出多层拱廊与折返的石阶。",
         "species": ["coffer-mimic"]
       },
       {
@@ -262,7 +262,7 @@ window.empyreanAtlasData = {
         "description": "从岬灯镇往西北走，便能望见一处深不见底的巨坑遗迹。坑口极为宽广，整座巨坑占了伯国约四分之一的国土。冒险者沿着坑壁逐层下探，越往深处，魔素越浓，遇上的魔物也越强。",
         "site": "cape",
         "image": "cape-landmark",
-        "alt": "岬灯镇西北的巨坑深不见底，折阶沿岩壁下探，绞盘木台与对岸残拱隔空相望。",
+        "alt": "坑缘的残拱旁伸出一座绞盘木台，石阶贴壁折向下层洞口。对面峭壁逐层退入雾里，只余几道断拱。",
         "species": ["gargoyle"]
       },
       {
@@ -271,7 +271,7 @@ window.empyreanAtlasData = {
         "description": "矮人的采掘所深入苍冕山脉的山腹。地底矿脉一带汇聚着浓郁的魔素，矿工仍在向更深处开凿，寻找新的矿藏。",
         "site": "anvil",
         "image": "anvil-vein",
-        "alt": "矿晶沿岩壁裂隙露出。木桥连接坑道与采掘台，吊斗悬在崖外，侧梯向下折返。",
+        "alt": "成簇矿晶沿山腹裂隙伸出。木桁架桥跨过深谷，直抵有木架支护的坑道，吊索从桥头的岩台垂下。",
         "species": ["crystal-golem"]
       }
     ],
@@ -393,7 +393,7 @@ window.empyreanAtlasData = {
       "grove": "鹿人沿林镜外林的溪谷定居，各家轮值维护引水桩，夏汛后依浮木的痕迹重画渡路。少有人知的鹿涧兽径通往希露卡镇。",
       "relay": "驿站设在暴风山东北的山脚。去往星野大森林、苍冕矿谷和映雪湖的商队在此换驮，风旗同时倒卷时，驿户会留意峰顶的雷光。",
       "duskbell": "吸血鬼的古堡坐落在苍冕东麓的永暮尖崖上。堡中以夜钟报时，雾季仍与山下村镇往来。唤风古道绕过尖崖东侧。出堡向南可沿碎石猎径前往灯誓镇，向西北则有一条隐秘荒路通往巡日台。",
-      "sunwatch": "巡日台立在苍冕山脉东段的雪峰之巅，由妖羽族中的羽人驻守。守台人每日换挂风旗，向商旅通报风向与能见度。自暮钟堡出发，可沿隐秘荒路攀上峰顶。",
+      "sunwatch": "巡日台立在苍冕山脉东段的雪峰之巅，由妖羽族轮值驻守。守台人每日换挂风旗，向商旅通报风向与能见度。自暮钟堡出发，可沿隐秘荒路攀上峰顶。",
       "ember": "蜥蜴人在赤炉大火山西南的暖岩和岩缝间定居，寒冷时迁往向阳坡。当地蜥蜴人与人类敌对。赤坡采药径由温坡通往芦堤镇，镇东的小路通往赤钻工坊。",
       "forge": "从赤炉镇沿小路往东走，便能找到藏在赤炉温坡岩洞中的侏儒工坊。工匠制作可拆修的精密仪器，也用零件向蜥蜴人换取耐热材料。",
       "fishing": "人类渔户散居在晨风丘陵临海的风冕岬一带，沿小路向西北上坡可到岬灯镇。图上的标记代表这片沿岸渔村的分布，具体村名和归属待定。",
@@ -424,8 +424,7 @@ window.empyreanAtlasData = {
         "zone": "极北",
         "overview": "这道深不见底的海渊隔开了永冻之土与晴空大陆。水流湍急，海上天气恶劣，横渡本就凶险。水手间还流传着传说级海怪潜伏于渊底的说法，即使经验丰富的冒险者也须量力而行。相传银帆联邦的船队曾绕过海渊，抵达北方的永冻之土。",
         "sites": [],
-        "species": [],
-        "reports": ["starfall-whale"]
+        "species": []
       },
       {
         "id": "forest",
@@ -433,16 +432,16 @@ window.empyreanAtlasData = {
         "zone": "西部",
         "overview": "精灵最古老的聚落围绕初冠古树而建。相传这棵巨树已有三万年树龄，至今仍向林间散发魔素。精灵轮值巡林、依季采果，林中虽有许多魔物，生态仍大体平衡。南面的林镜外林在王朝境外，溪谷里的鹿涧村由鹿人自行管理。",
         "sites": ["crown", "perch", "grove"],
-        "species": ["elf", "hartkin", "flower-fairy", "treant"],
+        "species": ["elf", "hartkin", "flower-fairy"],
         "route": "万叶林径从洛瑟兰城经希露卡镇出林。在北麓林口，精灵行旅会遇上沙弦堡来的驮队。东行的大路从暴风山北侧绕过主峰，抵达飞栈驿后接上天砧山道。"
       },
       {
         "id": "mountains",
         "name": "苍冕山脉",
         "zone": "北部",
-        "overview": "北部雪岭绵延，越过林线便常有暴雪。矮人在半山的背风矿谷建立苍冕王国，地底矿脉中的魔素从何而来，至今没有定论。东麓的巨人在高地放牧，妖羽族中的羽人则在东段的巡日台照看风旗。雾漫过永暮尖崖时，谷底还能听到暮钟堡报夜的钟声。曾有冒险者声称见到飞龙掠过山脊。",
+        "overview": "北部雪岭绵延，越过林线便常有暴雪。矮人在半山的背风矿谷建立苍冕王国，地底矿脉中的魔素从何而来，至今没有定论。东麓的巨人在高地放牧，妖羽族在东段的巡日台照看风旗。雾漫过永暮尖崖时，谷底还能听到暮钟堡报夜的钟声。曾有冒险者声称见到飞龙掠过山脊。",
         "sites": ["anvil", "iron", "duskbell", "sunwatch"],
-        "species": ["dwarf", "stonekin", "gnome", "falconfolk", "ravenfolk", "vampire", "crystal-ibex", "crystal-golem"],
+        "species": ["dwarf", "stonekin", "gnome", "ravenfolk", "vampire", "crystal-ibex", "crystal-golem", "werewolf"],
         "reports": ["dragon"],
         "route": "天砧山道由天砧堡出发，经鸣铁镇和荒野中的飞栈驿抵达映雪埠。雪垭常有落石和魔物，驿户会等几支驮队到齐再一同下山。东麓另有碎石猎径从灯誓镇通往暮钟堡。从堡下转向西北，循隐秘荒路可登上雪峰之巅的巡日台。"
       },
@@ -470,7 +469,7 @@ window.empyreanAtlasData = {
         "zone": "东部",
         "overview": "原野西缘的钟岩台地上，守灯教士每天清晨敲响悬钟。教廷在东边的灯院施粮留宿。草甸是牙狼的猎场。过了御道上的最后一处岗哨，商队便要留意两翼草丛中的动静。",
         "sites": ["bell", "lamp"],
-        "species": ["human", "angel", "centaur", "belfry-griffin", "gale-fang", "tempest-fang"],
+        "species": ["human", "angel", "belfry-griffin", "gale-fang"],
         "reports": ["tuskfolk"],
         "route": "唤风古道从悬钟城向东北绕过永暮尖崖，在丘谷间通向听风城。"
       },
@@ -489,7 +488,7 @@ window.empyreanAtlasData = {
         "zone": "中部",
         "overview": "苍冕雪水汇入苍雪河，自北向南流去。浅渡东面的关丘控制着渡口，河岸果园与梯田为晨隘公国带来谷物、水果和佳酿。沿岸常有牙狼成群出没，南麓烽台还要戒备晴空森林的魔物。",
         "sites": ["pass", "beacon"],
-        "species": ["human", "gale-fang", "briar-boar", "troll"],
+        "species": ["human", "gale-fang", "briar-boar"],
         "route": "北上麦仓驿道可到金穗镇，西南过浅渡可达盐滩，水涨时须等候。"
       },
       {
@@ -505,7 +504,7 @@ window.empyreanAtlasData = {
         "id": "wetlands",
         "name": "晴空森林",
         "zone": "南部",
-        "overview": "苍雪河的雪水在南部滋养出成片森林。林中魔物繁多，时常侵扰北边的公国，人类至今未能在林内建国。森林南部有蜥蜴人的村落。林深处的翠镜湖也叫暮翠湖，哥布林沿树脂小径去湖东河弯，向湖栖族换取渔获。",
+        "overview": "苍雪河的雪水在南部滋养出成片森林。林中魔物繁多，时常侵扰北边的公国，人类至今未能在林内建国。森林南部有蜥蜴人的村落。林深处的翠镜湖也叫暮翠湖，哥布林沿树脂小径去湖东河弯，向湖栖族换取渔获。背阴的林坡上常有体型庞大的织梦蛛在两棵树间结网，蛛丝横过整条小径。",
         "sites": ["moss", "egret"],
         "species": ["goblin", "gillfolk", "thornscale", "dew-jelly", "goldthroat", "briar-boar", "dream-weaver"],
         "route": "鹿影山路由谷烽镇南下，经过伊洛汀村，连到银弧湾西北岸。"
@@ -535,7 +534,7 @@ window.empyreanAtlasData = {
         "zone": "西南",
         "overview": "日珀人沿绿洲和泉井建城。沙海深处，古文明留下的巨塔穿出黄沙，相传高达百层。王国只派少数护卫在塔外警戒。断日驼道上的向导留心沙坡的陷落，提防潜伏的流沙地龙。峡谷南部有蜥蜴人的聚落，落光沙岸的蛇人沿盐滩取水。",
         "sites": ["amber", "towers", "sandfort", "scale"],
-        "species": ["human", "serpentfolk", "thornscale", "minotaur", "dune-sail", "dune-wyrm", "coffer-mimic"],
+        "species": ["human", "serpentfolk", "thornscale", "dune-sail", "dune-wyrm", "coffer-mimic"],
         "route": "运货的驮队由沙弦堡走断日驼道，北上与万叶林径会合。熟路的向导另从堡东带人下到断日大峡谷，沿隐秘的断日谷底径南抵砂鳞营。运盐人从营地沿盐滩小路东北行，过河可达晨关城。"
       },
       {
@@ -551,9 +550,9 @@ window.empyreanAtlasData = {
         "id": "islands",
         "name": "无垠海与外岛",
         "zone": "外海",
-        "overview": "孤帆岛的渔户守在海渊南缘。东北方的浮岚岛是妖羽族两支血脉的大本营，织风巢架在岛上层的背风石台。西南方的恶魔岛遍布火口与暖洞，获得肉体的恶魔散居各洞，遇到大事才在烬角窟聚首。青浪岛近海也有鲛人和人鱼出没。",
+        "overview": "孤帆岛的渔户守在海渊南缘。东北方的浮岚岛是妖羽族的大本营，织风巢架在岛上层的背风石台。西南方的恶魔岛遍布火口与暖洞，获得肉体的恶魔散居各洞，遇到大事才在烬角窟聚首。青浪岛近海也有鲛人和人鱼出没。",
         "sites": ["sentry", "nest", "horn"],
-        "species": ["human", "falconfolk", "ravenfolk", "demon", "sharkfolk", "merfolk", "cerberus"]
+        "species": ["human", "ravenfolk", "demon", "sharkfolk", "merfolk", "cerberus"]
       }
     ],
     ecology: [
@@ -716,24 +715,20 @@ window.empyreanAtlasData = {
         ]
       },
       {
-        "title": "非智慧魔物的命名与进阶",
+        "title": "魔物同伴的形态与皮肤",
         "systemChapter": "companion-forms",
         "entries": [
           {
-            "title": "魔物原始形态",
-            "description": "野外遇到的魔物通常保持本物种的原始形态。譬如曙辉原野的牙狼，常以狼形结群出没。"
+            "title": "魔物形态皮肤",
+            "description": "曙辉原野的牙狼通常以四足狼形结群出没。非智慧魔物成为同伴后，由玩家角色为它命名。受名时发生进阶，解锁本物种的高阶魔物形态皮肤。"
           },
           {
-            "title": "高阶形态",
-            "description": "魔物成为玩家角色的同伴后，由该角色为它命名。命名时魔物进阶，解锁本物种的高阶形态皮肤。"
+            "title": "兽人形态皮肤",
+            "description": "牙狼同伴解锁兽人形态后，可以选用狼首人身的外观。它仍属于牙狼族，与苍冕山脉的狼人分开记录。"
           },
           {
-            "title": "兽人形态",
-            "description": "完成命名进阶后，魔物同伴在后续等级提升时解锁兽人形态皮肤。牙狼在这一阶段可以化作狼人。"
-          },
-          {
-            "title": "终极兽人形态",
-            "description": "解锁兽人形态后，魔物同伴再次进阶时解锁终极兽人形态皮肤。牙狼此时已接近人形，只保留狼耳、狼尾等特征。"
+            "title": "终极兽人皮肤",
+            "description": "解锁兽人形态后，魔物同伴再次进阶时解锁终极兽人形态皮肤。这款皮肤仍归兽人形态。牙狼此时已接近人形，只保留狼耳、狼尾等特征。"
           }
         ]
       }

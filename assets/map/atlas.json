@@ -35,7 +35,7 @@
     {"id":"grove","name":"鹿涧村","realm":0,"kind":"village","people":"鹿人","x":286,"y":335,"location":"星野大森林南部、林镜外林溪谷"},
     {"id":"relay","name":"飞栈驿","realm":0,"kind":"camp","people":"人类驿户","x":582,"y":355,"location":"暴风山东北，苍冕雪垭下山的换驮处"},
     {"id":"duskbell","name":"暮钟堡","realm":0,"kind":"fort","people":"吸血鬼","x":975,"y":257,"location":"苍冕山脉东麓的永暮尖崖，唤风古道从崖东绕过"},
-    {"id":"sunwatch","name":"巡日台","realm":0,"kind":"watchtower","people":"羽人","x":917,"y":200,"location":"苍冕山脉东段的雪峰之巅，可从暮钟堡沿隐秘荒路登顶"},
+    {"id":"sunwatch","name":"巡日台","realm":0,"kind":"watchtower","people":"妖羽族","x":917,"y":200,"location":"苍冕山脉东段的雪峰之巅，可从暮钟堡沿隐秘荒路登顶"},
     {"id":"ember","name":"赤炉镇","realm":0,"kind":"town","people":"蜥蜴人","x":1188,"y":530,"location":"赤炉大火山西南的温热岩坡"},
     {"id":"forge","name":"赤钻工坊","realm":0,"kind":"workshop","people":"侏儒","x":1259,"y":526,"location":"赤炉温坡的岩洞，沿小路向西可到赤炉镇"},
     {"id":"fishing","name":"风冕岬渔村","realm":null,"kind":"village","people":"人类渔户","x":1196,"y":295,"location":"晨风丘陵东南岸的风冕岬一带，标示渔村分布，具体村名和归属待定"},

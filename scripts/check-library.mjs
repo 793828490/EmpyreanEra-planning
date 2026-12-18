@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createContext, runInContext } from "node:vm";
@@ -41,8 +41,10 @@ function verifyLibrary(){
   const entries=species.flatMap(entry=>[entry,...(entry.individuals||[])]);
   unique(entries.map(entry=>entry.id),"图鉴");
   unique(species.map(entry=>entry.name),"子种族名称");
-  unique(entries.map(entry=>entry.image),"图鉴线稿");
-  unique(entries.map(entry=>entry.version),"图鉴线稿内容");
+  // 以个体为形象代表的子种族与该个体共用原图，其他条目仍各有独立线稿。
+  const originals=entries.filter(entry=>!entry.representative);
+  unique(originals.map(entry=>entry.image),"图鉴线稿");
+  unique(originals.map(entry=>entry.version),"图鉴线稿内容");
   unique(entries.filter(entry=>entry.quest).map(entry=>entry.quest.title),"委托名称");
   for(const entry of entries) {
     fields(entry,"id name family summary habitat traits behavior use image version alt",entry.id);
@@ -56,23 +58,29 @@ function verifyLibrary(){
     if(parents.has(entry.id)) assert.equal(entry.family,parents.get(entry.id).family,`${entry.name} 的图鉴分类有误`);
     if(entry.representative) {
       assert.equal(parents.get(entry.representative),entry,`${entry.name} 的形象代表须属于该子种族`);
+      const portrait=people.get(entry.representative);
+      for(const field of ["image","version","alt"]) {
+        assert.equal(entry[field],portrait[field],`${entry.name} 与形象代表 ${portrait.name} 应共用同一份线稿和图注`);
+      }
+      continue;
     }
-    assert.equal(entry.image,entry.id+"-ink.webp",`${entry.name} 需要独立的图鉴线稿`);
-    const file=asset("species/"+entry.image);
-    asset("species/thumbs/"+entry.image);
+    assert.equal(entry.image,entry.id+".webp",`${entry.name} 需要独立的图鉴线稿`);
+    const file=asset("bestiary/"+entry.image);
     const version=createHash("sha256").update(readFileSync(file)).digest("hex").slice(0,12);
     assert.equal(entry.version,version,`${entry.name} 原图已变化，请先核对来源和形态，再同步 species.js 中的 version`);
   }
   const storm=people.get("storm-dragon");
   assert.equal(parents.get(storm?.id)?.id,"dragon","暴风龙须登记为龙族个体");
   assert.equal(people.get("dragon").representative,storm.id,"龙族应以暴风龙为形象代表");
-  // 企划和首页仍需发布彩色原画，独立于两幅图鉴线稿核对。
-  const concept=book.dragonConcept;
-  fields(concept,"image version alt","暴风龙项目概念图");
-  assert.equal(concept.image,"25.jpg");
-  const hash=createHash("sha256").update(readFileSync(asset("species/"+concept.image))).digest("hex");
+  // 首页概念原画独立于图鉴，按原始字节校验。
+  const cover="storm-dragon-concept.jpg";
+  const hash=createHash("sha256").update(readFileSync(asset(cover))).digest("hex");
   assert.equal(hash,"e9f15e05420a52b998f376a1b6c3e9acd744c4cd292de7ea8ce8e5b926a4efeb","暴风龙概念原画已变化");
-  assert.equal(concept.version,hash.slice(0,12));
+  assert(readFileSync(path("index.html"),"utf8").includes(`src="./assets/${cover}?v=${hash.slice(0,12)}"`),"首页需引用原版暴风龙概念图");
+  const plates=new Set(originals.map(entry=>entry.image));
+  for(const name of readdirSync(path("assets/bestiary"))) {
+    if(!name.startsWith(".")) assert(plates.has(name),`图鉴目录有未收录的文件 ${name}`);
+  }
 
   // 对照制图数据，避免只改 atlas.json 却未更新网页路网。
   for (const [key,records] of [["sites",source.sites],["realms",source.realms],["junctions",source.junctions],["routes",source.roads]]) {
@@ -124,12 +132,20 @@ function verifyLibrary(){
     slug(site.id);
     assert(site.realm===0 || site.realm===null || realms.has(site.realm),`${site.name} 的归属有误`);
     assert(occupied.includes(site.id) && world.siteProfiles[site.id],`${site.name} 缺少地域或文化资料`);
-    fields(notes[site.id],"function layout landmark detail approach sceneAlt focusAlt",site.name);
-    assert.equal(landmarks.filter(art=>art.site===site.id && art.kind==="建筑").length,1,`${site.name} 缺少独立的建筑近景`);
+    const note=notes[site.id];
+    fields(note,"function layout approach sceneAlt",site.name);
+    assert(Array.isArray(note.landmarks) && note.landmarks.length,`${site.name} 缺少独立重点设计图`);
+    const views=landmarks.filter(art=>art.site===site.id);
+    unique(views.map(art=>art.title),site.name+" 的地标名称");
+    for(const point of note.landmarks){
+      assert(["建筑","场地"].includes(point.kind),`${site.name} 的 ${point.title} 地标类型无效`);
+      assert(views.some(view=>view.id===point.id),`${site.name} 的 ${point.title} 未加入图册`);
+    }
     asset(`settlements/index/${site.id}.webp`);
   }
   for(const art of landmarks) {
-    fields(art,"title description alt",art.id);
+    fields(art,"id title description alt kind",art.id);
+    assert.equal(book.resolve("art-"+art.id)?.art,art,`${art.title} 缺少独立页面`);
     assert(sites.has(art.site),`${art.title} 缺少关联据点`);
   }
   const scenes=[...atlas.sites,...landmarks].map(record=>record.id);

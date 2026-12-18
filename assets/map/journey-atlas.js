@@ -307,7 +307,7 @@ window.JOURNEY_ATLAS = {
       "name": "巡日台",
       "kind": "watchtower",
       "realm": 0,
-      "people": "羽人",
+      "people": "妖羽族",
       "location": "苍冕山脉东段的雪峰之巅，可从暮钟堡沿隐秘荒路登顶",
       "x": 66.401,
       "y": 22.5287

@@ -24,7 +24,9 @@
     constructor() {
       try {
         const saved = JSON.parse(localStorage.getItem(this.key) || "[]");
-        this.items = new Set(saved.filter(id=>typeof id==="string" && resolve(id) && id!=="bookmarks"));
+        // 合并过的图鉴按现行编号收藏，兼容旧链接并去重。
+        this.items = new Set(saved.filter(id=>typeof id==="string" && id)
+          .map(id=>resolve(id)?.id).filter(id=>id && id!=="bookmarks"));
       } catch { /* 隐私模式禁用存储时，收藏在当前页面内仍可用。 */ }
     }
     toggle(id){
@@ -203,6 +205,7 @@
       const parent=pages.get(page.parent);
       trail.push(link(parent.id,parent.title));
       if(page.item && book.parents.has(page.item.id)) trail.push(link("species-"+book.parents.get(page.item.id).id,book.parents.get(page.item.id).name));
+      if(page.art) trail.push(link("site-"+page.art.site,book.sites.get(page.art.site).name));
       if(page.site?.realm) trail.push(link("realm-"+page.site.realm,book.realms.get(page.site.realm).name));
     } else {
       trail.push(link(homeIds[page.area],areaNames[page.area]));
@@ -237,6 +240,7 @@
     const values=Object.fromEntries(Array.from(fields,field=>[field.id,field.value]));
     return {y:window.scrollY,query:input?.value,filter:current?.area==="species"?undefined:filter?.value,
       region:main.querySelector("#habitat-filter")?.value,kind:main.querySelector("#kind-filter")?.value,
+      site:main.querySelector("#site-filter")?.value,art:main.querySelector("[data-art-id][aria-pressed=true]")?.dataset.artId,
       list:main.querySelector(".directory-list")?.scrollTop,values};
   }
   function restorePosition(pos) {
@@ -247,6 +251,9 @@
     if(pos.region && habitat) habitat.value=pos.region;
     const kind=main.querySelector("#kind-filter");
     if(pos.kind && kind) kind.value=pos.kind;
+    const site=main.querySelector("#site-filter");
+    if(pos.site && site) site.value=pos.site;
+    if(pos.art) Array.from(main.querySelectorAll("[data-art-id]")).find(el=>el.dataset.artId===pos.art)?.click();
     if(pos.query!==undefined && input) {
       input.value=pos.query;
       input.dispatchEvent(new Event("input"));
@@ -292,7 +299,7 @@
       selected=active;
     };
   }
-  // 封面保留项目概念原画。点击龙身仍进入展示线稿的个体档案。
+  // 封面使用独立的概念原画，点击龙身进入线稿档案。
   function showCover() {
     current=null;
     refreshOutline=null;
@@ -302,10 +309,6 @@
     const title=main.querySelector("#cover-title img");
     title.addEventListener("error",()=>title.replaceWith(title.alt),{once:true});
     favorites.sync();
-    const dragon=book.dragonConcept;
-    const art=main.querySelector(".cover-dragon");
-    art.src=book.speciesImage(dragon);
-    art.alt=dragon.alt;
     for(const item of main.querySelectorAll("[data-icon]")) item.innerHTML=icon(item.dataset.icon);
     main.querySelector(".cover-search").addEventListener("click",()=>search.open());
     window.scrollTo({top:0,behavior:"instant"});

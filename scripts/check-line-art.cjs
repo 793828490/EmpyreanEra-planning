@@ -8,11 +8,27 @@ const sharp = require("sharp");
 async function verify() {
   const { libraryAssets } = await import("./check-library.mjs");
   const files = [...libraryAssets].filter(name =>
-    /^(species|settlements)\/.+\.webp$/.test(name));
-  const originals = new Map();
+    /^(bestiary|settlements)\/.+\.webp$/.test(name));
+  let originals = 0;
   for (const name of files) {
     const file = path.resolve(__dirname, "../assets", name);
     const { data, info } = await sharp(file).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
+    const [folder, size, preview] = name.split("/");
+    if (!preview) {
+      const [width, height] = folder === "bestiary" ? [800, 800] : [1600, 1200];
+      assert.equal(info.width, width, `${name} 原图宽度应为 ${width} 像素`);
+      assert.equal(info.height, height, `${name} 原图高度应为 ${height} 像素`);
+      originals++;
+    } else {
+      const width = size === "index" ? 100 : 544;
+      assert.equal(info.width, width, `${name} 缩览宽度不符`);
+      assert.equal(info.height, width * 3 / 4, `${name} 缩览应为横幅 4:3`);
+      // 文件名相同也可能残留上一版缩览。按原图重新采样，核对解码后的像素。
+      const expected = await sharp(path.resolve(__dirname, "../assets", folder, preview))
+        .resize({ width }).greyscale().raw().toBuffer();
+      assert(expected.equals(await sharp(file).greyscale().raw().toBuffer()),
+        `${name} 与当前场景不一致，请运行 node scripts/scene-thumbnails.cjs`);
+    }
     let light = 0, dark = 255;
     for (let i = 0; i < data.length; i += 3) {
       const value = data[i];
@@ -23,19 +39,7 @@ async function verify() {
       if (value < dark) dark = value;
     }
     assert(light === 255 && dark < 200, `${name} 缺少白底或未检出线条`);
-    if (name.split("/").length === 2) originals.set(name, info);
   }
-
-  // 完整保留构图，竖幅钟楼与横幅场景分别按原比例缩小。
-  for (const name of files) {
-    const [folder, size, file] = name.split("/");
-    if (!file) continue;
-    const original = originals.get(`${folder}/${file}`);
-    const width = size === "index" ? 100 : folder === "species" ? 512 : 544;
-    const meta = await sharp(path.resolve(__dirname, "../assets", name)).metadata();
-    assert.equal(meta.width, Math.min(width,original.width), `${name} 缩览宽度不符`);
-    assert(Math.abs(meta.height - meta.width * original.height / original.width) <= 1, `${name} 缩览比例不符`);
-  }
-  console.log(`线稿验收通过 · ${originals.size} 张原图、${files.length-originals.size} 张缩览和索引图，所有像素的 RGB 通道值相等`);
+  console.log(`线稿验收通过 · ${originals} 张原图、${files.length-originals} 张缩览和索引图，尺寸、灰度与缩览内容一致`);
 }
 verify().catch(error => { console.error(error); process.exitCode = 1; });

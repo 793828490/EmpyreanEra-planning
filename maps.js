@@ -2,14 +2,14 @@
 (function initMapTools(){
   "use strict";
   const {
-    world, atlas, areas, sites, notes, mapIds, owner, icon, esc, action, artCard, landmarks, searchField, routeKinds, matches, scene
+    world, atlas, areas, sites, notes, mapIds, owner, icon, esc, action, artCard, landmarks, landmarkNames, searchField, routeKinds, matches, scene
   } = window.ReferenceBook;
   // 每一张地图都用同一个相对坐标系。图标底部的尖端与底图点位重合。
   const sprite = {capital:0,town:1,village:2,fort:3,port:4,camp:5,tribe:6,watchtower:13,workshop:14};
   const unique = {crown:7,anvil:3,sail:8,sandfort:3,horn:9,tide:10,nest:11,duskbell:12,fishing:15};
   const guide = ["dial","crown","anvil","sail","bell","amber","grain","wind","pass"];
   const preferred = [...guide.map(id=>sites.get(id)),...atlas.sites.filter(site=>!guide.includes(site.id))];
-  const previewArt = ["dial-landmark","crown-landmark","anvil-vein","sail-landmark"];
+  const previewArt = ["dial-landmark","grain-academy","amber-landmark","nest-rope"];
   const markerHtml = (site,chosen) => {
     const column = unique[site.id] ?? sprite[site.kind];
     return `<a href="#site-${site.id}" data-location="${site.id}" aria-label="${esc(site.name)}，${esc(owner(site))}，查看档案"
@@ -28,7 +28,7 @@
   const legend = () => `<div class="legend" aria-label="道路图例">${Object.entries(routeKinds).map(([kind,term]) =>
     `<span><i class="${kind}" style="--road:${atlas.roads[kind].color}"></i>${term}</span>`).join("")}</div>`;
   const directoryRow = (site,chosen) => `<a class="directory-row${site.id === chosen?" located":""}" data-directory="${site.id}" href="#site-${site.id}">
-    <img src="${scene(site.id,"index/")}" alt="" width="68" height="48" loading="lazy" decoding="async">
+    <img src="${scene(site.id,"index/")}" alt="" width="68" height="51" loading="lazy" decoding="async">
     <span><b>${esc(site.name)}</b><small>${esc(owner(site))}</small></span>${icon("right")}
   </a>`;
   /** 创建专题切换与名录。图像的所有操作都可通过名录或键盘访问。 */
@@ -88,7 +88,7 @@
       const query=this.input.value;
       const journey=world.maps[this.index].showSettlements;
       const matching=journey ? preferred.filter(site=>matches(query,
-        [site.name,owner(site),site.people,site.location,notes[site.id].landmark].join(" "))) :
+        [site.name,owner(site),site.people,site.location,...landmarkNames(site.id)].join(" "))) :
         [...areas.values()].filter(area=>matches(query,`${area.name} ${area.zone} ${area.overview}`));
       this.root.querySelector(".tally").textContent=matching.length;
       this.list.innerHTML=matching.map(item=>journey ? directoryRow(item,this.chosen) :
@@ -194,7 +194,15 @@
       const img=button.querySelector("img");
       const src=button.dataset.image;
       const ratio=img.naturalWidth ? img.naturalWidth/img.naturalHeight : 1;
-      this.open(button.dataset.label,`<div class="art-plane"><img src="${esc(src)}" alt="${esc(img.alt)}" draggable="false"></div>`,ratio,"");
+      const label=button.dataset.label;
+      let link="";
+      if (src.startsWith("./assets/settlements/")) {
+        // 浏览器可能忽略本地文件的 download 属性，另开原图以保留当前图册。
+        const local=location.protocol==="file:";
+        const action=local ? 'target="_blank" rel="noopener"' : `download="${esc(label)}.webp"`;
+        link=`<a class="scene-download" href="${esc(src)}" ${action}>${local?"打开原图":"下载线稿"} <span>1600 × 1200 · WebP</span></a>`;
+      }
+      this.open(label,`<div class="art-plane"><img src="${esc(src)}" alt="${esc(img.alt)}" draggable="false"></div>`,ratio,link);
       const full=this.stage.querySelector("img");
       if(!img.naturalWidth) full.addEventListener("load",()=>{this.aspect=full.naturalWidth/full.naturalHeight;this.fit();},{once:true});
     }
