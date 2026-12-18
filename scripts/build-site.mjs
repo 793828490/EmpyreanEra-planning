@@ -11,8 +11,8 @@ import { libraryAssets } from "./check-library.mjs";
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 const output = join(root, "pakage");
 // 只发布当前资料库使用的图片、字体和许可。地图网页数据由首页的脚本引用单独纳入。
-const assetFolders = new Set(["map", "species", "settlements", "settlements/thumbs", "settlements/index", "fonts"]);
-const interfaceFiles = new Set(["crest.svg", "margin.webp", "fonts/display.woff2", "fonts/zcoolxiaowei-OFL.txt"]);
+const assetFolders = new Set(["map", "species", "species/thumbs", "settlements", "settlements/thumbs", "settlements/index", "fonts"]);
+const interfaceFiles = new Set(["crest.svg", "margin.webp", "storm-range.webp", "title-ink.webp", "fonts/display.woff2", "fonts/zcoolxiaowei-OFL.txt"]);
 
 /** 拒绝文件链接、目录联接和越界路径，避免从其他工程引入文件或替换外部目录。 */
 function verifyPath(path) {

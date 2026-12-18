@@ -102,13 +102,18 @@
     refresh(){
       const q=this.input.value.trim();
       const terms=q.split(/\s+/).map(normalize).filter(Boolean);
-      const suggested=["geography","bestiary","institutions","damage-preview","land-preview","calendar","magic-devices"];
+      const suggested=["geography","bestiary","family-"+families.indexOf("魔物"),"institutions","damage-preview","land-preview","calendar","magic-devices"];
       let results=[];
       if(!terms.length) {
         results=suggested.map(id=>this.records.find(row=>row.id===id)).filter(Boolean);
         this.summary.textContent="常用资料";
       } else {
-        const score=row=>terms.reduce((total,t)=>total+(row.key===t?100:row.key.startsWith(t)?60:row.key.includes(t)?35:0),0);
+        // 完整种族别名优先于标题片段和正文提及，例如「蜥族」首先命中蜥蜴人。
+        const score=row=>terms.reduce((total,t)=>{
+          if(row.key===t) return total+100;
+          if(row.aliases.includes(t)) return total+85;
+          return total+(row.key.startsWith(t)?60:row.key.includes(t)?35:0);
+        },0);
         const matches=this.records.filter(row=>terms.every(t=>row.search.includes(t))).sort((a,b)=>score(b)-score(a));
         const seen=new Set();
         for (const record of matches) {
@@ -121,7 +126,7 @@
         const found=terms.map(t=>row.body.toLowerCase().indexOf(t)).find(i=>i>=0);
         const start=Math.max(0,(found??0)-18);
         const excerpt=(start?"…":"")+row.body.slice(start,start+80)+(row.body.length>start+80?"…":"");
-        return `<a href="#${esc(row.id)}"><span><b>${this.highlight(row.title,terms)}</b><small>${esc(row.category)}</small>
+        return `<a href="#${esc(row.id)}"><span><b>${this.highlight(row.title,terms)}</b>${row.category===row.title?"":`<small>${esc(row.category)}</small>`}
           ${excerpt && q?`<span class="snippet">${this.highlight(excerpt,terms)}</span>`:""}</span>${icon("right")}</a>`;
       }).join("") || `<div class="empty"><b>没有匹配的资料</b><p>可试试城镇名称、种族特征或规则关键词。</p></div>`;
       this.output.scrollTop=0;
@@ -154,7 +159,7 @@
   }
   function navSections(page){
     if(page.area==="world")return meta.filter(entry=>entry.area==="world");
-    if(page.area==="species")return [pages.get("bestiary"),...families.map((title,i)=>({
+    if(page.area==="species")return [pages.get("bestiary"),pages.get("encounters"),...families.map((title,i)=>({
       id:"family-"+i,title,group:"分类索引",symbol:"feather",count:window.SPECIES.filter(item=>item.family===title).length
     }))];
     if(page.area==="saved")return [pages.get("bookmarks"),...Object.keys(homeIds).filter(k=>k!=="saved").map(k=>({
@@ -215,7 +220,7 @@
   let refreshOutline;
   window.addEventListener("scroll",()=>refreshOutline?.(),{passive:true});
   window.addEventListener("resize",()=>refreshOutline?.());
-  const keyFromUrl=()=>location.hash.slice(1)||"geography";
+  const keyFromUrl=()=>location.hash.slice(1)||"home";
   function pageFor(key){
     const base=resolve(key);
     if(base) return base;
@@ -231,12 +236,17 @@
     const fields=main.querySelectorAll(".rule-preview input, .rule-preview select");
     const values=Object.fromEntries(Array.from(fields,field=>[field.id,field.value]));
     return {y:window.scrollY,query:input?.value,filter:current?.area==="species"?undefined:filter?.value,
+      region:main.querySelector("#habitat-filter")?.value,kind:main.querySelector("#kind-filter")?.value,
       list:main.querySelector(".directory-list")?.scrollTop,values};
   }
   function restorePosition(pos) {
     const input=main.querySelector("#map-query,#entry-query");
     const filter=main.querySelector("#entry-filter");
     if(pos.filter!==undefined && filter) filter.value=pos.filter;
+    const habitat=main.querySelector("#habitat-filter");
+    if(pos.region && habitat) habitat.value=pos.region;
+    const kind=main.querySelector("#kind-filter");
+    if(pos.kind && kind) kind.value=pos.kind;
     if(pos.query!==undefined && input) {
       input.value=pos.query;
       input.dispatchEvent(new Event("input"));
@@ -282,9 +292,31 @@
       selected=active;
     };
   }
+  // 封面保留项目概念原画。点击龙身仍进入展示线稿的个体档案。
+  function showCover() {
+    current=null;
+    refreshOutline=null;
+    document.title="晴空纪 · 开发资料库";
+    main.dataset.page="home";
+    main.replaceChildren(document.getElementById("cover-template").content.cloneNode(true));
+    const title=main.querySelector("#cover-title img");
+    title.addEventListener("error",()=>title.replaceWith(title.alt),{once:true});
+    favorites.sync();
+    const dragon=book.dragonConcept;
+    const art=main.querySelector(".cover-dragon");
+    art.src=book.speciesImage(dragon);
+    art.alt=dragon.alt;
+    for(const item of main.querySelectorAll("[data-icon]")) item.innerHTML=icon(item.dataset.icon);
+    main.querySelector(".cover-search").addEventListener("click",()=>search.open());
+    window.scrollTo({top:0,behavior:"instant"});
+    main.focus({preventScroll:true});
+  }
   function showPage(key,pos) {
     document.querySelectorAll("dialog[open]").forEach(d=>d.close());
     setDrawer(false);
+    document.body.classList.toggle("at-cover",key==="home");
+    document.querySelector('meta[name="theme-color"]').content=key==="home" ? "#101c30" : "#f9f8f3";
+    if(key==="home") return showCover();
     const page=pageFor(key);
     if(!page) {
       refreshOutline=null;

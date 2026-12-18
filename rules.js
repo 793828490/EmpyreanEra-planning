@@ -158,7 +158,7 @@
   const numberFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
   const percentage = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 });
 
-  /** 创建带可读标签的数值输入。空值仅用于允许留空的剩余面积。 */
+  /** 创建带可读标签的数值输入。可留空的字段由各试算器解释空值。 */
   function numberField(id, label, value, { min = 0, max, step = "any", placeholder } = {}) {
     return `<label>${text(label)}<input id="${id}" type="number" min="${min}" step="${step}"` +
       `${max === undefined ? "" : ` max="${max}"`} value="${value}"` +
@@ -181,32 +181,86 @@
     update();
   }
 
-  /** 生成物理或魔法试算面板，两个面板的输入与结果保持独立。 */
+  // 以下能耗仅用于试算和算例，非装备配置值。
+  const sampleCosts = { weapon: 0.02, armor: 0.03, legs: 0.01 };
+
+  /** 能耗填百分数，空值表示未装备。物理和魔法面板的控件分别绑定。 */
   function damageFields(type, prefix) {
-    const a = prefix + "attack-total";
-    const d = prefix + "defense-total";
+    const id = name => prefix + name;
+    const fields = ["attack-total", "defense-total", "weapon-cost", "armor-cost", "legs-cost"].map(id);
+    const [a, d, weapon, armor, legs] = fields;
+    const optional = { placeholder: "未装备" };
     return `<h3>${type}伤害试算</h3>
-      <div class="rule-preview" role="group" aria-label="${type}伤害试算">
+      <div class="rule-preview damage-preview" role="group" aria-label="${type}伤害试算">
         ${numberField(a, `总${type}攻击力 A`, 100)}
         ${numberField(d, `总${type}防御力 D`, 100)}
-        <output for="${a} ${d}" id="${prefix}damage-results"></output>
+        ${numberField(weapon, "武器能耗 %", sampleCosts.weapon * 100, optional)}
+        ${numberField(armor, "铠甲能耗 %", sampleCosts.armor * 100, optional)}
+        ${numberField(legs, "双腿能耗 %", sampleCosts.legs * 100, optional)}
+        <output for="${fields.join(" ")}" id="${id("damage-results")}"></output>
       </div>`;
   }
 
-  /** 用同一伤害类型的总攻防核算伤害，损耗以每件装备自身能耗为基数。 */
-  function calculateDamage(attack, defense) {
+  /** 比例与能耗均用小数。空槽为 null，已穿的零能耗装备仍占一份。 */
+  function equipmentLoss(weaponRate, armorRate, weapon, armor, legs) {
+    const count = Number(armor !== null) + Number(legs !== null);
+    const share = count ? armorRate / count : 0;
+    return {
+      count, share,
+      weapon: weapon === null ? null : weapon * weaponRate,
+      armor: armor === null ? null : armor * share,
+      legs: legs === null ? null : legs * share
+    };
+  }
+
+  /** 用未舍入的攻防比例分摊并扣除性能，只在展示结果时取近似值。 */
+  function calculateDamage(attack, defense, ...equipment) {
     const a = attack.valueAsNumber;
     const d = defense.valueAsNumber;
+    if (![a, d].every(n => Number.isFinite(n) && n >= 0)) return ["请输入非负的攻击力和防御力。"];
     const total = a + d;
-    if (!Number.isFinite(total) || a < 0 || d < 0) return ["请输入两项非负数。"];
-    if (total === 0) return ["伤害 0", "装备性能消耗待定。"];
+    if (total === 0) return ["伤害 0", "攻防均为 0 时，装备损耗待定。"];
     const damage = a * (2 * (a / total));
-    if (!Number.isFinite(damage)) return ["攻防数值过大，无法计算。"];
+    if (!Number.isFinite(total) || !Number.isFinite(damage)) return ["攻防数值过大，无法计算。"];
+
+    const costs = equipment.map(field => field.value === "" && !field.validity.badInput
+      ? null : field.valueAsNumber / 100);
+    const hit = `伤害 ${numberFormat.format(damage)}`;
+    if (costs.some(n => n !== null && (!Number.isFinite(n) || n < 0))) {
+      return [hit, "能耗请填非负百分数，未装备的部位留空。"];
+    }
+    const weaponRate = (d / total) ** 1.5;
+    const armorRate = (a / total) ** 1.5;
+    const loss = equipmentLoss(weaponRate, armorRate, ...costs);
+    const percent = n => n > 0 && n < 0.0001 ? "不足 0.01%" : percentage.format(n);
+    const split = loss.count === 2 ? `各分得 ${percent(loss.share)}`
+      : loss.count === 1 ? "单件全额承担" : "无防具可扣";
+    const deduction = (name, value) => value === null ? `${name}未装备` : `${name}扣除 ${percent(value)}`;
     return [
-      `伤害 ${numberFormat.format(damage)}`,
-      `武器消耗 ${percentage.format((d / total) ** 1.5)}`,
-      `每件防具消耗 ${percentage.format((a / total) ** 1.5)}`
+      hit,
+      `武器损耗比例 ${percent(weaponRate)}　防具总损耗比例 ${percent(armorRate)}（${split}）`,
+      deduction("武器", loss.weapon), deduction("铠甲", loss.armor), deduction("双腿", loss.legs)
     ];
+  }
+
+  /** 例题从给定结算比例开始，使用与攻防试算相同的分摊规则。 */
+  function fireballExample() {
+    const weaponRate = 0.35, armorRate = 0.4;
+    const { weapon, armor, legs } = sampleCosts;
+    const { format } = percentage;
+    const loss = equipmentLoss(weaponRate, armorRate, weapon, armor, legs);
+    const row = (name, chestCost, legCost) => {
+      const result = equipmentLoss(weaponRate, armorRate, weapon, chestCost, legCost);
+      const cell = (cost, value) => cost === null ? "未装备"
+        : `${format(cost)} × ${format(result.share)} <strong>= ${format(value)}</strong>`;
+      return [name, cell(chestCost, result.armor), cell(legCost, result.legs)];
+    };
+    return `<div class="loss-example"><p>魔杖施放火球术，命中一名敌人。假设本次伤结给出的武器损耗比例为 ${format(weaponRate)}，防具总损耗比例 ${format(armorRate)}。魔杖能耗为 ${format(weapon)}，本次实际扣除 <strong>${format(weapon)} × ${format(weaponRate)} = ${format(loss.weapon)}</strong>，性能从 100% 降至 ${format(1 - loss.weapon)}。</p>
+      <p>以敌方铠甲能耗 ${format(armor)}、双腿装备能耗 ${format(legs)} 为例。两件都穿时各分得 ${format(loss.share)}，实际扣除量随各自能耗而变。</p>` +
+      table(["受击方穿戴", "铠甲损耗", "双腿损耗"], [
+        row("两件都穿", armor, legs), row("只穿铠甲", armor, null),
+        row("只穿腿甲", null, legs), row("两槽皆空", null, null)
+      ]) + "</div>";
   }
 
   /** 按武器类型列出自带技能，装备限制在单独的表中核对。 */
@@ -282,7 +336,8 @@
           ["兽形态", "头饰、项链、戒指", "双手、铠甲、双腿部位的装备"],
           ["宠物形态", "无", "全部装备"]
         ]) +
-        `<p>穿戴后，相应部位显示装备模型。除武器强制显示外，其余部位可单独隐藏外观，装备仍处于穿戴状态。</p>` +
+        `<p>穿戴后，相应部位显示装备模型。除武器强制显示外，其余部位可单独隐藏外观，装备仍处于穿戴状态。</p>
+         <p>武器、铠甲和双腿装备各有自己的能耗。头饰、项链、戒指属于饰品，没有能耗。隐藏外观不影响${link("gear-cost", "装备损耗分摊")}。</p>` +
         pending("卸下装备的存放位置、恢复形态后是否自动穿回、各类同伴进阶外观对应的装备形态。")],
       ["weapon-skills", "武器自带的技能",
         `<p>一套连击只占一个攻击技能。短时间内连续施放时，动作和伤害随段数变化。徒手时，默认获得三段徒手连击。</p>` +
@@ -297,7 +352,7 @@
     ]);
 
   addPage(combat, "damage-resolution", "伤害与装备损耗",
-    "先按性能折算每件装备的攻防加成，再选取本次伤害类型对应的总攻防值。主动技能每次判定直接伤害时分别结算损耗。", [
+    "先按性能折算每件装备的攻防加成，再选取本次伤害类型对应的总攻防值。每次直接命中，按装备自身能耗扣除性能。铠甲与双腿按实际穿戴件数平分防具损耗比例。", [
       ["direct-damage", "单次伤害公式",
         table(["伤害类型", "攻击方 A", "受击方 D"], [
           ["物理", "总物理攻击力", "总物理防御力"],
@@ -305,17 +360,21 @@
         ]) + `<p>总值由角色自身属性和各件装备${link("equipment-performance", "折算后的加成")}相加得到。</p>` +
         formula("A + D > 0 时，伤害 = 2 × A² ÷ (A + D)", "A = D = 0 时，伤害 = 0") +
         `<p>攻防相等时伤害等于攻击力，防御力为 0 时伤害等于攻击力的两倍。攻击力固定且大于 0 时，防御力越高，伤害越低。</p>`],
+      ["gear-cost", "装备能耗与损耗分摊",
+        `<p>除头饰、项链、戒指三件饰品外，每件装备都有独立的隐藏能耗。魔法杖的能耗通常远低于大剑。主动技能每次造成直接伤害时，按对应的总攻击力 <var>A</var> 和总防御力 <var>D</var> 算出损耗比例，再从各件装备的当前性能中扣除实际损耗。</p>` +
+        formula("当 A + D > 0 时",
+          "武器损耗比例 = (D / (A+D))^1.5",
+          "防具总损耗比例 = (A / (A+D))^1.5",
+          "单件实际损耗 = 装备能耗 × 分得的损耗比例") +
+        `<p><strong>攻击方的施放武器</strong>承担全部武器损耗比例。徒手施放时跳过武器损耗。</p>
+         <p><strong>受击方的铠甲和双腿</strong>平分防具总损耗比例。只有一个槽位穿戴装备时，该件承担全部比例。两槽皆空时不扣防具性能。饰品不参与分摊。</p>
+         <p>同一技能连续命中或击中多个目标，每次直接命中都要分别结算。例如一剑击中两人，武器按两人的物理防御力分别结算两次。范围魔法逐个目标使用其魔法防御力。中毒、流血等持续伤害不触发装备损耗。</p>` +
+        pending("正式结算的取整方式、攻防均为 0 时的装备损耗。")],
+      ["fireball-example", "火球术单次命中示例", fireballExample()],
       ["damage-preview", "单次直接伤害试算",
-        `<p>损耗以每件装备自身能耗的百分比表示，结果最多显示两位小数。</p>` +
+        `<p>能耗为 2% 时填 2。<strong>未装备的槽位留空</strong>，填 0 表示已穿戴且能耗为零，仍占一份。默认能耗仅为示例。试算按完整精度计算，结果最多显示两位小数。</p>` +
         damageFields("物理", "") + damageFields("魔法", "magic-") +
         `<p>当 D 固定为 100，A 从 100 增至 101 时，伤害由 100 提升至约 101.50。</p>`],
-      ["gear-cost", "主动技能的性能消耗",
-        `<p>每次判定主动技能的直接伤害，都要独立结算施放武器和受击方所有防具的性能消耗。每件装备有独立的隐藏能耗，魔法杖的能耗远低于大剑。中毒、流血等持续伤害不触发损耗。</p>
-         <p>当 A + D &gt; 0 时，施放武器与每件防具分别按下式计算。</p>` +
-        formula("施放武器消耗 = 该武器自身能耗 × Mathf.Pow(1 − A / (A + D), 1.5)",
-          "每件防具消耗 = 该防具自身能耗 × Mathf.Pow(1 − D / (A + D), 1.5)") +
-        `<p>一剑击中两名敌人，武器按两人的物理防御力分别结算两次。范围魔法按每个目标的魔法防御力逐一结算。每名受击者的防具都按部位独立计算消耗。</p>` +
-        pending("实际取整方式、攻防均为 0 时的装备消耗。")],
       ["equipment-performance", "装备性能与外观",
         `<p>装备性能的满值为 100%，可在${link("buildings", "铸铁台")}维护至满值。每件装备的物理和魔法攻防加成共用该件装备的发挥比例。角色自身数值不参与折算。</p>` +
         formula("发挥比例 = 装备性能 × 60% + 40%", "实际攻防加成 = 该装备的原始攻防加成 × 发挥比例") +
@@ -437,18 +496,19 @@
         `<p>城镇家园通常以栅栏、围墙或护城河为界。城镇与玩家家园执行相同保护规则。所有单位进入范围后均无敌，无法攻击或索敌，也不能主动进入攻击姿态。野外魔物无法追入。</p>`],
       ["land-purchase", "购地与使用条件",
         table(["地块位置", "购地资格与流程", "产权及税费"], [
-          ["国家势力范围内", "向该国地产商购买面积额度，在该国境内选地安家。", `地价高昂，按面积向所属势力${link("land-tax", "定期缴税")}。`],
+          ["国家势力范围内", "向该国地产商购买面积额度，在该国境内圈地设置家园。", `地价高昂，按面积向所属势力${link("land-tax", "定期缴税")}。`],
           ["国家势力范围外", `取得${link("demon-lords", "八星魔王席位")}后，选定境外地块，向组织申请购地。`, "购得后永久拥有产权，免缴一切税费。"]
         ]) +
         `<p>家园面积以世界坐标对应的方格数计算。${link("farming", "开垦耕地")}或修建房屋时，地块须位于玩家自己拥有产权的家园内，地面平坦且没有树木、花草。</p>` +
-        pending("方格边长、具体地价及地块重叠时的处理。")],
+        pending("方格边长、具体地价及地块重叠时的处理。") +
+        `<p>${link("homestead-grid", "技术方案 · 圈地与家园建设")}</p>`],
       ["buildings", "家园建筑", table(["建筑", "功能与限制"], [
         ["居住小屋", "外观小巧，内部空间宽敞。可自由摆放家具，自带可休息的床和可烹饪的灶台。"],
         ["仓库", "存放各类物品。"],
         ["铸铁台", `修复装备，将${link("equipment-performance", "装备性能")}恢复至 100%。`],
         ["巨石矿", `占地较大。建成后可用镐头持续${link("farm-tools", "开采矿石")}，矿源不会枯竭。`],
         ["水井", "可打水，也可给浇地用的水壶补水。"]
-      ])]
+      ]) + `<p>${link("homestead-build", "查看多格建筑的放置与占地检查")}</p>`]
     ]);
 
   addPage(living, "land-tax", "地税与没收",
@@ -477,7 +537,7 @@
            <li>达到或超过当日目标就停止。实际没收面积可以超过原面积的 10%。若剩余面积已不足当日定额，一次收完。</li>
            <li>被没收地块上的建筑、作物直接毁坏，方格恢复原始状态。</li>
          </ol>
-         <p>例如，原有 100 格，每天收回 10 格。若没有因整座建筑而多收，第 10 天恰好收完。</p>`],
+         <p>例如，原有 100 格，每天收回 10 格。若没有因整座建筑而多收，第 10 天恰好收完。${link("homestead-restore", "查看地块还原方案")}</p>`],
       ["land-preview", "单日没收试算",
         `<p>后续日期仍填本次逾期的原始面积。若需抽取建筑，按抽中顺序输入各座建筑的占地，用逗号分隔，每座只填一次。</p>
          <div class="rule-preview" role="group" aria-label="单日没收试算">
@@ -503,7 +563,8 @@
            <li>用锄头清除末次收获留下的枯萎苗、缺水枯萎的作物或砍伐留下的木桩，才能重新耕作。</li>
          </ol>
          <p>收成可卖给商人。部分作物也能按食谱在${link("buildings", "居住小屋")}的灶台上烹调成不同功效的食物。</p>` +
-        pending("各生长阶段的耗时、降雨能否代替浇水、树苗是否适用相同的缺水枯萎规则、食谱和食物效果。")],
+        pending("各生长阶段的耗时、降雨能否代替浇水、树苗是否适用相同的缺水枯萎规则、食谱和食物效果。") +
+        `<p>${link("homestead-farm", "技术方案 · 方块化耕地与逐日结算")}</p>`],
       ["crops", "作物成熟期与产量",
         table(["作物", "首熟", "单次收获", "生长阶段"], world.crops.map(plant => [
           itemLabel(plant), `${plant.days} 天`, text(plant.harvest), text(plant.stages.join(" → "))
@@ -545,6 +606,50 @@
         `<p>河流建出河床，近海建出珊瑚礁底。透过水面观察时，浅处能看清水下地形，随水深增加，细节平滑变得模糊。</p>
          <p>${link("movement", "核对入水与水面游泳规则")} · ${link("technical-notes", "查看移动视角验收要点")}</p>`]
     ]);
+
+  addPage(technology, "homestead-grid", "圈地与家园建设",
+    "家园圈地、耕作和建造共用一套世界坐标网格。确认产权后，家园边界决定安保范围和境内计税面积。开垦和建屋只改变地块用途。演示尺寸仅供验证。", [
+      ["homestead-demo", "圈地与建造演示",
+        `<p>示例中已购 16 格境内土地额度，预选了 15 格。确认家园后，试着开垦一格，再把占地 2&nbsp;×&nbsp;2 格的小屋放到田边，查看相邻四格能否一起使用。</p>
+         <div class="plot-demo"></div>`],
+      ["homestead-coordinates", "世界坐标与方格",
+        `<p>在世界地面的 X、Z 平面上铺一层逻辑网格。固定原点为 (X₀, Z₀)，每格边长为 S。圈地、耕作或放置建筑时，将指针的屏幕位置转换为射线，用射线与地表的交点换算格号。只检测地面层，避免树冠和屋顶遮挡选格。三维地形沿用${link("terrain-lod", "地形模块与 LOD")}，只在操作时将方格边线贴合到地表。</p>` +
+        formula("列号 = floor((X − X₀) / S)", "行号 = floor((Z − Z₀) / S)", "家园面积（格）= 已确权的不同格号总数") +
+        `<p>格号向下取整。以 X 轴为例，原点左侧半格的列号为 −1，原点和右侧半格的列号都为 0。跨地形模块、切换远近景或移动渲染原点时，先还原世界坐标，再查格号。</p>`],
+      ["homestead-claim", "圈地设置家园",
+        `<ol>
+           <li><strong>检查购地资格。</strong>境内先向该国地产商购买面积额度，再在该国境内选地。境外由八星魔王选地并向组织申请，获准购得后享有永久产权并免税。两种路径都要避开城镇家园。</li>
+           <li><strong>预览边界。</strong>圈地时显示可用额度与选中格数，同一格只计一次。检查每格所属势力和已有产权，标明越界、超额或权属冲突的位置。树木、花草与坡度只影响后续开垦和建屋。预览期间不扣额度，也不提供庇护。</li>
+           <li><strong>确认产权。</strong>提交时再次核对资格、地块归属和可用额度。一次写入家园编号、产权人、所属势力及全部格号，境内同时扣减对应额度。失败则全部撤回，重复提交同一次操作只生效一次。</li>
+           <li><strong>更新安保。</strong>按单位脚下的实际格号查询保护范围。凹进去的缺口和圈内未确权的空格仍在范围外。进入、离开或产权变化时，重新判定无敌、攻击、索敌与魔物追击限制。</li>
+         </ol>
+         <p>${link("land-purchase", "购地条件与税费")} · ${link("land-safety", "家园安保规则")}</p>` +
+        pending("方格边长、圈选形状与连通要求、具体地价，以及不同产权申请重叠时的处理。")],
+      ["homestead-farm", "方块化耕地",
+        `<p>锄头命中地表后，用命中点查格。开垦和建屋共用逐格检查，确认地块属于自己的家园、地面平坦、没有树木花草，且没有其他用途占用。可在格心和四角采样地面高度，按最大高差判定平整度。</p>
+         <p>开垦后在原格记录耕地状态，并在格内贴合地面显示翻土纹理，邻接耕地共用田垄边线。播种时写入作物编号、累计生长天数、末次浇水日、连续缺水天数、采收次数和上次结算日。</p>
+         <p>每日结算时，浇过水的作物生长一天，连续缺水天数归零。未浇水的作物停止生长，连续缺水 3 天则枯萎。当日重复浇水或读档都不能多算一天。</p>
+         <p>复收作物采摘后退回指定生长阶段。末次采收后的枯萎苗、缺水枯萎的植株和伐后木桩仍占格，用锄头清理后才能重新耕作。详见${link("planting", "耕作流程")}与${link("farm-tools", "农具使用条件")}。</p>` +
+        pending("平整度阈值、降雨能否代替浇水、树苗是否沿用作物的缺水规则。")],
+      ["homestead-build", "方块化建筑与多格占地",
+        `<p>每种建筑配置一个定位格和一组占地偏移。移动建筑预览时，用定位格加上每个偏移得到全部占地，逐格检查产权、地面和占用情况。还要校验整片地基的高差，避免几个单独平坦的格子拼成台阶。检查失败时标出原因，保留全部地块的原状。</p>` +
+        formula("示例小屋定位格 (2, 1)", "占地 (2, 1)、(3, 1)、(2, 2)、(3, 2)") +
+        `<p>确认时复查全部占地。通过后只创建一个建筑实例，所有占地格都记录同一建筑编号。将模型对齐定位格，同步更新碰撞和寻路。这样从任意一格都能找到整座建筑。小屋内部的家具布局单独保存，不扩大室外占地。各类建筑的用途见${link("buildings", "家园建筑")}。</p>` +
+        pending("各类建筑的实际占地、旋转方向、出入口及通行所需的净空。")],
+      ["homestead-restore", "存档与地块还原",
+        `<p>按地形分区保存发生变化的格号和用途。家园持有产权格集合，建筑实例持有完整占地。分区卸载时释放场景资源，保留产权索引和上次结算日期。重新加载时按编号恢复归属、耕地和建筑，跨区建筑只生成一次，已结算的作物日期不重复推进。</p>
+         <p>地税按境内家园总格数核定。开垦、建屋只改用途，不增加面积。欠税时先从非建筑格中随机抽取，含有作物的耕地也在其中。若仍未达到当日目标，再从剩余建筑占地格中随机抽取。命中一格就收回整座及全部占地，达到或超过目标即停止。</p>
+         <p>按实际收回的格号清除产权、作物和建筑，恢复原始地表与植被，同步刷新安保边界。逾期开始时记录的原始面积保持不变。可对照${link("overdue-land", "没收顺序")}和${link("land-preview", "单日没收试算")}。</p>`],
+      ["homestead-tests", "验收要点",
+        `<ul>
+           <li>重复圈选同一格、取消预览和重复确认，核对面积、额度与保护范围。跨过凹形边界时，应按实际进出切换安保状态。</li>
+           <li>在一块 15 格的家园里开垦 1 格，再放置占 4 格的小屋。总面积仍为 15 格，未占用 10 格。若小屋覆盖耕地或越界一格，四格都保持原样。</li>
+           <li>跨分区建屋后切换远近景并重新读档，检查建筑数量、碰撞和地块归属。抽中一格没收时，所有占地都应恢复，不能留下半栋房屋或隐形障碍。</li>
+         </ul>`]
+    ], root => {
+      // 搜索会在离屏节点中提取章节文字，无需创建交互控件。
+      if (root.isConnected) window.mountHomesteadGrid(root.querySelector(".plot-demo"));
+    });
 
   addPage(technology, "weather-rendering", "天气与昼夜渲染",
     "云图在全世界持续运行。天气和昼夜光照只在玩家角色附近渲染，并随所在区域与世界时刻更新。", [

@@ -277,7 +277,7 @@ window.JOURNEY_ATLAS = {
       "name": "鹿涧村",
       "kind": "village",
       "realm": 0,
-      "people": "鹿灵",
+      "people": "鹿人",
       "location": "星野大森林南部、林镜外林溪谷",
       "x": 21.4541,
       "y": 36.9644
@@ -307,7 +307,7 @@ window.JOURNEY_ATLAS = {
       "name": "巡日台",
       "kind": "watchtower",
       "realm": 0,
-      "people": "隼翼族",
+      "people": "羽人",
       "location": "苍冕山脉东段的雪峰之巅，可从暮钟堡沿隐秘荒路登顶",
       "x": 66.401,
       "y": 22.5287
@@ -317,7 +317,7 @@ window.JOURNEY_ATLAS = {
       "name": "赤炉镇",
       "kind": "town",
       "realm": 0,
-      "people": "棘鳞人",
+      "people": "蜥蜴人",
       "location": "赤炉大火山西南的温热岩坡",
       "x": 85.7046,
       "y": 57.8158
@@ -327,7 +327,7 @@ window.JOURNEY_ATLAS = {
       "name": "赤钻工坊",
       "kind": "workshop",
       "realm": 0,
-      "people": "诺姆",
+      "people": "侏儒",
       "location": "赤炉温坡的岩洞，沿小路向西可到赤炉镇",
       "x": 90.762,
       "y": 57.3881
@@ -397,7 +397,7 @@ window.JOURNEY_ATLAS = {
       "name": "织风巢",
       "kind": "tribe",
       "realm": 0,
-      "people": "鸦翼族",
+      "people": "妖羽族",
       "location": "浮岚岛上层背风石台",
       "x": 91.9729,
       "y": 10.8733
@@ -427,8 +427,8 @@ window.JOURNEY_ATLAS = {
       "name": "苔冠寨",
       "kind": "tribe",
       "realm": 0,
-      "people": "地精",
-      "location": "晴空森林深处，翠镜湖（又称暮翠湖）东南岸背水林坡，以树脂向鳃耳族换鱼",
+      "people": "哥布林",
+      "location": "晴空森林深处，翠镜湖（又称暮翠湖）东南岸背水林坡，以树脂向湖栖族换鱼",
       "x": 41.5413,
       "y": 65.6218
     },
@@ -437,7 +437,7 @@ window.JOURNEY_ATLAS = {
       "name": "伊洛汀村",
       "kind": "village",
       "realm": 0,
-      "people": "鳃耳族",
+      "people": "湖栖族",
       "location": "翠镜湖东面的河弯，村民为林缘行人摆渡",
       "x": 43.8919,
       "y": 62.4138
@@ -662,7 +662,7 @@ window.JOURNEY_ATLAS = {
       "kind": "hidden",
       "from": "egret",
       "to": "moss",
-      "travel": "地精在树根内侧刻下路标，循小径去伊洛汀村用树脂换鱼。雨季蕨丛常会遮住路标。"
+      "travel": "哥布林在树根内侧刻下路标，循小径去伊洛汀村用树脂换鱼。雨季蕨丛常会遮住路标。"
     }
   ],
   "roads": {

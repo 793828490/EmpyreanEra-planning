@@ -6,6 +6,8 @@
   const world = window.empyreanAtlasData.world;
   const atlas = window.JOURNEY_ATLAS;
   const species = window.SPECIES;
+  const dragonConcept = window.STORM_DRAGON_CONCEPT;
+  const encounters = species.filter(item => item.quest);
   const notes = window.PLACE_NOTES;
   const rules = window.DesignRules;
   const indexById = entries => new Map(entries.map(entry => [entry.id, entry]));
@@ -25,21 +27,24 @@
   const siteKind = site => site.kind === "capital" ? realms.get(site.realm)?.capitalTitle || "首府" : kinds[site.kind];
   const owner = site => realms.get(site.realm)?.name || (site.realm === null ? "归属待定" : "独立据点");
   const peopleAt = id => [...people.values()].filter(entry => entry.sites.includes(id));
-  const thumb = id => `./assets/settlements/thumbs/${id}.webp`;
-  const scene = id => `./assets/settlements/${id}.webp`;
-  // 暴风龙使用已校正的原图，内容版本标识用于避开旧同名文件的浏览器缓存。
-  const speciesImage = entry => `./assets/species/${entry.image}${entry.version ? "?v="+entry.version : ""}`;
+  // 三档场景图同批更新，避免旧版彩色缩览与线稿混用。
+  const scene = (id, directory="") => `./assets/settlements/${directory}${id}.webp?v=ink-1`;
+  const thumb = id => scene(id,"thumbs/");
+  const speciesImage = (entry, preview=false) => {
+    const directory = preview && entry.image.endsWith(".webp") ? "thumbs/" : "";
+    return `./assets/species/${directory}${entry.image}${entry.version ? "?v="+entry.version : ""}`;
+  };
 
-  // 地标近景单独登记。城外遗迹与城市内的代表建筑分别命名。
-  const landmarkIds = ["dial", "crown", "anvil", "bell", "sail", "tide", "grain", "pass", "wind", "duskbell", "perch", "harbor", "towers"];
-  const landmarks = landmarkIds.map(site => ({
-    site, id: `${site}-landmark`, title: notes[site].landmark, description: notes[site].detail, kind: "建筑"
+  // 每处据点单列一幅建筑近景。旧书签指向城外遗迹时，为城内地标另取图号。
+  const landmarks = atlas.sites.map(({id:site}) => ({
+    site, id: notes[site].artId || `${site}-landmark`, title: notes[site].landmark,
+    description: notes[site].detail, alt: notes[site].focusAlt, kind: "建筑"
   })).concat(world.manaSites.map(item => ({
-    site:item.site, id:item.image, title:item.title, description:item.description, kind:"魔素源"
+    site:item.site, id:item.image, title:item.title, description:item.description, alt:item.alt, kind:"魔素源", species:item.species
   })));
-  const landById = indexById(landmarks);
+  const landmarksFor = id => landmarks.filter(art => art.species?.includes(id));
   const viewsOf = id => [
-    {id, title:sites.get(id).name + " · 城镇外观", description:notes[id].layout},
+    {id, title:sites.get(id).name + " · 全景", alt:notes[id].sceneAlt},
     ...landmarks.filter(art => art.site === id)
   ];
   const roadsOf = id => atlas.routes.filter(road => road.from === id || road.to === id);
@@ -128,6 +133,7 @@
   const meta = [
     ...toc,
     {id:"bestiary",title:"子种族图鉴",area:"species",group:"全部条目",symbol:"grid"},
+    {id:"encounters",title:"冒险委托",area:"species",group:"全部条目",symbol:"sword",count:encounters.length},
     {id:"systems",title:"规则设定",area:"rules",group:"系统策划",symbol:"book"},
     {id:"technology",title:"技术方案",area:"tech",group:"开发规范",symbol:"layers"},
     {id:"bookmarks",title:"我的收藏",area:"saved",group:"个人目录",symbol:"bookmark"},
@@ -169,8 +175,8 @@
         "北地严寒，越往南越温暖，多数地方四季分明。学者曾把这种气候格局与魔素联系起来，至今没有定论。"
       ], [["regions","地域志"],["calendar","晴空历与天气"]]),
       article("创世与命名", [
-        "创世神没有名字。为了有人协助管理世界，创世神创造了原始七大炽天使。创世之时，七道影子各自生出了独立的意识，化作原初七恶魔。",
-        "七位炽天使后来得到了创世神赐予的名字，自此成为近乎神明的存在。原初恶魔各有一种灵魂的颜色，七者最初地位平等。即使其中一位在战斗中落败，胜者也不能强令它服从。"
+        "创世神创造了原始七大炽天使，命他们协助管理世界。就在七位炽天使诞生的那一刻，他们的影子各自有了独立的意识，化作原初七恶魔。",
+        "创世神为七位炽天使一一命名。从此，七位炽天使便拥有了近乎神明的力量。原初恶魔各有一种灵魂的颜色，七者最初地位平等。即使其中一位在战斗中落败，胜者也不能强令它服从。"
       ], [["species-angel","天使"],["species-demon","恶魔"],["organizations","天使信仰"]]),
       article("精神世界与肉体", [
         "常人无法看见精神世界。精灵、天使与恶魔都属于已知的精神生物。恶魔渴望得到肉体，借此长久留在物质世界。召唤契约只能让它们暂时降临。",
@@ -199,7 +205,7 @@
     ],
     planning: [
       article("作品方向",[
-        "《晴空纪》以欧洲中世纪风貌为底，描写魔法与魔物共存的转生异世界。人与魔物都能在大陆上留下聚落。行会的契约、城镇之间的商路和各族的日常生活，构成角色踏入这个世界时首先接触的秩序。",
+        "《晴空纪》的城镇、行会与商路取材于中世纪欧洲。魔法融入各族的日常生活，矿工借魔导器照亮坑道，商队雇请冒险者护送货物穿过魔物出没的原野。",
         "视觉采用日系三渲二。地形、建筑和子种族的辨识特征先在设定资料中确认，再与模型、场景和界面所需的技术规格对应。"
       ],[["world-background","世界起源"],["art-specs","美术规格"]]),
       article("探索与定居",[
@@ -209,13 +215,16 @@
         "角色可在能力、天赋和特技之间规划成长方向。自由公会依据当前专长认定职业。子种族好感度影响剧情与伙伴邀请。非智慧魔物成为同伴后，还可通过命名、升级和进阶获得新的形态。"
       ],[["growth-points","能力与成长"],["race-affinity","好感度与同伴"],["damage-resolution","伤害试算"]]),
       article("尚待定案",[
-        "转生的触发方式、主角身份、时间起点和主线走向尚未定案。建筑设定图中的细部与图鉴中的任务构想供设计讨论。系统资料中标注为「待定」的数值和条件，需定案后再用于正式配置。"
+        "建筑设定图中的细部与图鉴中的任务构想供设计讨论。系统资料中标注为「待定」的数值和条件，需定案后再用于正式配置。"
       ],[["systems","系统规则"],["technology","技术方案"]])
     ]
   };
   function essayHtml(id) {
     return essays[id].map((part,index) => section(part.title,
-      part.paragraphs.map(paragraph).join("") + compactLinks(part.related.map(([dest,text]) => link(dest,text))),
+      part.paragraphs.map(paragraph).join("") + (id==="planning" && index===0 ?
+        `<figure class="project-art">${artwork(speciesImage(dragonConcept),"暴风龙 · 项目概念图",dragonConcept.alt,"concept-plate")}
+        <figcaption>暴风龙 · 项目概念图 ${action("species-storm-dragon","查看个体线稿")}</figcaption></figure>` : "") +
+        compactLinks(part.related.map(([dest,text]) => link(dest,text))),
       `${id}-part-${index+1}`)).join("");
   }
   const residentLinks = ids => ids.map(speciesLink).join("、");
@@ -233,7 +242,7 @@
   const artwork = (src, label, alt, mode = "") => `<button class="artwork ${mode}" type="button" data-image="${esc(src)}" data-label="${esc(label)}" aria-label="放大查看${esc(label)}">
     ${entryImage(src,alt,"eager")}<span class="corner-expand">${icon("expand")}</span></button>`;
 
-  const monsterBoundary = "人们通常把智慧族群以外的怪物称为魔物。单凭体内有魔素或与人类敌对，无法判定一个生物是否属于魔物。";
+  const monsterBoundary = "人们通常把智慧族群以外的怪物称为魔物。湖畔的史莱姆、原野上的牙狼都在此列。单凭体内有魔素或与人类敌对，无法判定一个生物是否属于魔物。";
   const roadSafety = "判断一条路是否适合通行，要看当季的地形、魔物是否结群，以及途中有没有能暂避危险的聚落。";
   function magicHtml() {
     return section("魔素的来源",paragraph(world.manaOrigin) +
@@ -244,7 +253,7 @@
         <p>${esc(item.description)}</p></div></a>`).join("")}</div>`,"mana-sites") +
       section("魔物与命名",paragraph(monsterBoundary) +
         definitions([...world.monsterEcology,...world.ecology])+paragraph(roadSafety)+
-        compactLinks([link("bestiary","子种族图鉴"),link("companion-forms","同伴进阶")]),"monster-ecology") +
+        compactLinks([link("family-"+families.indexOf("魔物"),"魔物图鉴"),link("species-dew-jelly","史莱姆"),link("species-gale-fang","牙狼"),link("companion-forms","同伴进阶")]),"monster-ecology") +
       section("矿脉与冒险者",definitions(world.manaEcology.slice(2))+
         compactLinks([link("currencies","矿石与通货"),link("mining-yields","采矿产出")]),"magic-materials");
   }
@@ -287,16 +296,16 @@
     const races = peopleAt(site.id);
     return `<div class="split-record">
       <div class="art-col">
-        <div class="site-art">${artwork(scene(site.id),gallery[0].title,local.layout)}</div>
-        ${gallery.length > 1 ? `<div class="gallery-select" role="group" aria-label="切换城镇设定图">${gallery.map((view,index) =>
-        `<button type="button" data-art-index="${index}" aria-pressed="${!index}">${entryImage(thumb(view.id))}<span>${esc(index ? view.title : "城镇外观")}</span></button>`).join("")}</div>` : ""}
-        <div class="art-note"><span>场景设计稿</span><p>${esc(local.layout)}</p></div>
+        <div class="site-art">${artwork(scene(site.id),gallery[0].title,gallery[0].alt)}</div>
+        <div class="gallery-select" role="group" aria-label="切换场景线稿">${gallery.map((view,index) =>
+        `<button type="button" data-art-index="${index}" aria-pressed="${!index}">${entryImage(thumb(view.id))}<span>${esc(index ? view.title : "全景")}</span></button>`).join("")}</div>
+        <div class="art-note" aria-live="polite"><span>场景线稿</span><p>${esc(gallery[0].alt)}</p></div>
       </div>
       <article class="prose">
         <div class="entry-meta">${tag(siteKind(site))}${tag(local.function)}</div>
         ${paragraph(world.siteProfiles[site.id])}
         <dl class="facts">${term("归属",ownerLink)}${term("所在地域",link("region-"+land.id,land.name))}
-        ${term("位置",esc(site.location))}${term("主要居民",esc(site.people))}${term("出入城",esc(local.approach))}</dl>
+        ${term("位置",esc(site.location))}${term("主要居民",esc(site.people))}${term("空间布局",esc(local.layout))}${term("抵达路线",esc(local.approach))}</dl>
         <a class="primary-action" href="#locate-${site.id}">${icon("target")}在行旅图定位</a>
         ${section("地标 · "+local.landmark,paragraph(local.detail) + printRelated(gallery.slice(1).map(v=>link("art-"+v.id,v.title))))}
         ${connections(site)}
@@ -310,17 +319,18 @@
     for(const button of buttons) button.addEventListener("click", () => {
       const view = gallery[Number(button.dataset.artIndex)];
       buttons.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
-      root.querySelector(".site-art").innerHTML = artwork(scene(view.id),view.title,view.description);
-      root.querySelector(".art-note p").textContent = view.description;
+      root.querySelector(".site-art").innerHTML = artwork(scene(view.id),view.title,view.alt);
+      root.querySelector(".art-note p").textContent = view.alt;
     });
   }
   function artHtml(art) {
     const site = sites.get(art.site);
-    return `<div class="split-record"><div class="art-col">${artwork(scene(art.id),art.title,art.description)}
-      <div class="art-note"><span>场景设计稿</span><p>${esc(art.title)} · ${esc(owner(site))}</p></div></div>
+    return `<div class="split-record"><div class="art-col">${artwork(scene(art.id),art.title,art.alt)}
+      <div class="art-note"><span>地标线稿</span><p>${esc(art.alt)}</p></div></div>
       <article class="prose"><div class="entry-meta">${tag(art.kind)}${tag(owner(site))}</div>
       ${paragraph(art.description)}
       ${art.kind === "魔素源" ? paragraph("该处魔素源的成因尚未确定。行旅图可定位关联城镇，遗迹或矿脉的精确坐标尚未标定。") : ""}
+      ${art.species?.length ? section("相关图鉴",compactLinks(art.species.map(speciesLink))) : ""}
       ${section("关联城镇",`<a class="aside-place" href="#site-${site.id}">${entryImage(thumb(site.id))}<span><b>${esc(site.name)}</b><small>${esc(site.location)}</small></span>${icon("right")}</a>`)}
       ${paragraph(world.siteProfiles[site.id])}
       ${action("locate-"+site.id,"在行旅图查看"+site.name)}
@@ -347,24 +357,35 @@
       ${state.pharmacy ? section("制药记录",definitions(state.pharmacy.map(item=>({title:item.grade+"档",description:item.items.join("、")+" · "+item.status})))) : ""}
       </article>${section("辖内城镇",pictureGrid(local.map(s=>s.id),siteCard))}`;
   }
+  const speciesCard = (item, subtitle) =>
+    `<a class="picture-card record-card" href="#species-${item.id}">
+      <div class="frame">${entryImage(speciesImage(item,true),item.alt)}</div>
+      <div class="card-info"><div><strong>${esc(item.name)}</strong><span>${esc(subtitle)}</span></div>${icon("right")}</div></a>`;
+  function encounterHtml() {
+    return `<p class="encounter-intro">从委托进入图鉴，查看当地族群的习性与应对办法。以下遭遇与攻略均为策划提案。</p>` +
+      pictureGrid(encounters,item=>speciesCard(item,item.quest.title));
+  }
   function speciesHtml(item) {
     const parent = parents.get(item.id);
     const regions = areasFor(item.id).map(area => link("region-"+area.id,area.name+(area.reports?.includes(item.id)?"（目击传闻）":"")));
+    const localArt = landmarksFor(item.id).map(art => link("art-"+art.id,art.title));
     const relatives = item.individuals || [];
     const representative = people.get(item.representative);
     return `<div class="split-record species-entry"><div class="art-col">
       ${artwork(speciesImage(item),representative ? item.name+" · "+representative.name : item.name,item.alt,"species-plate")}
-      <div class="art-note"><span>${representative ? "形象代表 · "+esc(representative.name) : parent ? "个体设定图" : "子种族设定图"}</span><p>${esc(item.alt)}</p></div></div>
+      <div class="art-note"><span>${representative ? "形象代表 · "+esc(representative.name) : parent ? "个体线稿" : "子种族线稿"}</span><p>${esc(item.alt)}</p></div></div>
       <article class="prose">
         <div class="entry-meta">${tag(parent ? "特定个体" : "子种族")}${parent ? speciesLink(parent.id) : link("family-"+families.indexOf(item.family),item.family)}</div>
         ${paragraph(item.summary)}
-        ${relatives.length ? section("个体档案",relatives.map(person=>`<a class="aside-place" href="#species-${person.id}">${person===representative ? "" : entryImage(speciesImage(person))}<span><b>${esc(person.name)}</b><small>${esc(person.habitat)}</small></span>${icon("right")}</a>`).join("")):""}
+        ${relatives.length ? section("个体档案",relatives.map(person=>`<a class="aside-place" href="#species-${person.id}">${entryImage(speciesImage(person,true))}<span><b>${esc(person.name)}</b><small>${esc(person.habitat)}</small></span>${icon("right")}</a>`).join("")):""}
         <dl class="facts">${term("分布与栖地",esc(item.habitat))}${term("辨识特征",esc(item.traits))}
           ${term(item.family==="魔物"?"行为与生态":"文化与习性",esc(item.behavior))}</dl>
         ${item.notes?.length ? section("补充设定",definitions(item.notes)) : ""}
-        ${section("任务构想",paragraph(item.use))}
-        ${regions.length || item.sites.length ? section("相关地域与据点",compactLinks([...regions,...item.sites.map(siteLink)])) : ""}
-        ${compactLinks([link("race-affinity","子种族好感度"),link("bestiary","全部图鉴")])}
+        ${item.quest ? section("委托提案 · "+item.quest.title,paragraph(item.use)+
+          `<dl class="facts">${term("攻略思路",esc(item.quest.tactic))}</dl>${action("encounters","全部冒险委托")}`) :
+          section("任务构想",paragraph(item.use))}
+        ${regions.length || item.sites.length || localArt.length ? section(localArt.length ? "相关地域、据点与地标" : "相关地域与据点",compactLinks([...regions,...item.sites.map(siteLink),...localArt])) : ""}
+        ${compactLinks([...(item.related||[]).map(speciesLink),item.family==="魔物"?link("monster-ecology","魔物与命名"):link("race-affinity","子种族好感度"),link("bestiary","全部图鉴")])}
       </article></div>`;
   }
 
@@ -389,7 +410,7 @@
   function guideHtml(area) {
     const articles = meta.filter(page=>page.area===area && page.summary);
     return `<div class="guide-directory">${[...groupBy(articles,page=>page.group)].map(([group,items])=>
-      `<section><h2>${esc(group)}</h2>${items.map(page=>{
+      `<section>${group===areaNames[area]?"":`<h2>${esc(group)}</h2>`}${items.map(page=>{
         const pieces = ruleFragments().filter(info=>info.page===page.id);
         return `<div class="guide-row"><a href="#${page.id}"><strong>${esc(page.title)}</strong>${icon("right")}</a>
           <div><p>${esc(page.summary)}</p>${compactLinks(pieces.map(part=>link(part.id,part.title)))}</div></div>`;
@@ -406,10 +427,24 @@
     target.innerHTML = items.length ? pictureGrid(items,card) :
       `<div class="empty"><b>没有找到匹配的条目</b><button type="button" class="text-action" data-clear>清除筛选</button></div>`;
   }
+  function speciesTerms(entry) {
+    return [entry.family,entry.summary,entry.habitat,entry.traits,entry.behavior,entry.use,entry.alt,
+      entry.quest?.title,entry.quest?.tactic,
+      ...(entry.notes||[]).flatMap(n=>[n.title,n.description]),...(entry.aliases||[]),
+      ...areasFor(entry.id).map(area=>area.name),...entry.sites.map(id=>sites.get(id).name),
+      ...landmarksFor(entry.id).map(art=>art.title)];
+  }
+  function habitatLabel(entry) {
+    const regions=areasFor(entry.id);
+    if(!regions.length) return entry.family;
+    return regions.map(area=>area.name+(area.reports?.includes(entry.id)?" · 传闻":"")).join("、");
+  }
   /** 分类与关键词均在本地筛选，列表隐藏后不再载入后续图片。 */
   function bindDirectory(root,page,navigate) {
     const isSpecies = page.id==="bestiary" || !!page.family;
     const isArt = page.id==="landmarks";
+    const habitats = page.family==="魔物" ? world.regions.filter(region =>
+      [...region.species,...(region.reports || [])].some(id=>people.get(id).family===page.family)) : [];
     const places = !isSpecies && !isArt;
     const label = isSpecies ? "搜索子种族、特征或个体" : isArt ? "搜索地标或城镇" : "搜索国家、城镇或居民";
     const options = isSpecies ? families.map((title,id)=>({id:String(id),title})) : isArt ?
@@ -417,41 +452,55 @@
       [...atlas.realms.map(realm=>({id:String(realm.id),title:realm.name})),{id:"0",title:"独立据点"},{id:"null",title:"归属待定"}];
     const all = isSpecies ? "全部类别" : isArt ? "全部类型" : "全部归属";
     const selected = page.family ? String(families.indexOf(page.family)) : "";
-    root.innerHTML=`<div class="filter-bar">
+    const directoryShortcut = page.id==="bestiary" && encounters.length ? action("encounters","冒险委托") : "";
+    root.innerHTML=`<div class="filter-bar${habitats.length || places || directoryShortcut ? " multi-filter":""}">
       ${searchField(label,"entry-query")}
       <select aria-label="${all}" id="entry-filter"><option value="">${all}</option>
       ${options.map(item=>`<option value="${item.id}" ${selected===item.id?"selected":""}>${esc(item.title)}</option>`).join("")}</select>
+      ${habitats.length ? `<select id="habitat-filter" aria-label="分布地域">
+        <option value="">全部地域</option>${habitats.map(area=>`<option value="${esc(area.id)}">${esc(area.name)}</option>`).join("")}
+        </select>` : ""}
+      ${places ? `<select id="kind-filter" aria-label="据点类型">
+        <option value="">全部类型</option>${Object.entries(kinds).map(([id,title])=>`<option value="${id}">${esc(title)}</option>`).join("")}
+        </select>` : ""}
+      ${directoryShortcut}
       <span class="match-count" role="status"></span></div>
       ${places?`<div class="realm-line"><span>九国档案</span>${atlas.realms.map(r=>link("realm-"+r.id,r.name)).join("")}</div>`:""}
       <div class="filter-content"></div>`;
     const input = root.querySelector("#entry-query");
     const select = root.querySelector("#entry-filter");
+    const habitat = root.querySelector("#habitat-filter");
+    const kind = root.querySelector("#kind-filter");
     const filter=()=>{
       const q = input.value.trim(), value=select.value;
       if (isSpecies) {
-        const items = species.filter(item => (!value || item.family===families[+value]) && matches(q,
-          [item,...(item.individuals||[])].flatMap(entry=>[entry.name,...(entry.aliases||[]),entry.family,entry.habitat,entry.traits,entry.summary,entry.behavior,
-            ...entry.sites.map(id=>sites.get(id).name),...areasFor(entry.id).map(area=>area.name)]).join(" ")));
-        changeGrid(root,items,item=>`<a class="picture-card record-card" href="#species-${item.id}">
-          <div class="frame">${entryImage(speciesImage(item),item.alt)}</div>
-          <div class="card-info"><div><strong>${esc(item.name)}</strong>
-          <span>${item.representative ? "代表个体 · "+esc(people.get(item.representative).name) : esc(item.family)}</span></div>${icon("right")}</div></a>`);
+        const items = species.filter(item => (!value || item.family===families[+value]) &&
+          (!habitat?.value || areasFor(item.id).some(area=>area.id===habitat.value)) && matches(q,
+          [item,...(item.individuals||[])].flatMap(entry=>[entry.name,...speciesTerms(entry)]).join(" ")));
+        changeGrid(root,items,item=>speciesCard(item,item.representative ? "代表个体 · "+people.get(item.representative).name :
+          habitats.length ? habitatLabel(item) : item.family));
       } else if (isArt) {
-        changeGrid(root,landmarks.filter(item=>(!value || value===item.kind) && matches(q,[item.title,sites.get(item.site).name,owner(sites.get(item.site)),item.description].join(" "))),artCard);
+        changeGrid(root,landmarks.filter(item=>(!value || value===item.kind) && matches(q,[item.title,sites.get(item.site).name,owner(sites.get(item.site)),item.description,item.alt].join(" "))),artCard);
       } else {
-        const items = atlas.sites.filter(site=>(!value || value===String(site.realm)) && matches(q,
-          [site.name,owner(site),site.people,site.location,notes[site.id].landmark,notes[site.id].function].join(" ")));
+        const items = atlas.sites.filter(site=>(!value || value===String(site.realm)) && (!kind.value || kind.value===site.kind) && matches(q,
+          [site.name,siteKind(site),owner(site),site.people,site.location,notes[site.id].landmark,notes[site.id].function,notes[site.id].sceneAlt].join(" ")));
         changeGrid(root,items,site=>siteCard(site.id));
       }
     };
     input.addEventListener("input",filter);
+    habitat?.addEventListener("change",filter);
+    kind?.addEventListener("change",filter);
     select.addEventListener("change",()=>{
       if (!isSpecies) return filter();
       navigate(select.value ? "family-"+select.value : "bestiary", {query:input.value,y:0});
     });
     root.addEventListener("click",event=>{
       if (event.target.closest("[data-clear]")) {
+        if (habitat) {
+          input.value=""; habitat.value=""; filter(); input.focus(); return;
+        }
         input.value=""; select.value="";
+        if (kind) kind.value="";
         if (page.family) navigate("bestiary");
         else { filter(); input.focus(); }
       }
@@ -460,6 +509,7 @@
   }
   /** 只输出正文，外层的页面标题、面包屑和目录由统一导航管理。 */
   function render(root,page,navigate) {
+    if (page.id==="encounters") { root.innerHTML=encounterHtml(); return; }
     if (page.site) { root.innerHTML=siteHtml(page.site); bindSite(root,page.site); return; }
     if (page.item) { root.innerHTML=speciesHtml(page.item); return; }
     if (page.art) { root.innerHTML=artHtml(page.art); return; }
@@ -482,15 +532,16 @@
   // 构建站内文字索引时排除 HTML、资源路径和辅助字段，不扫描参考资料。
   function buildIndex() {
     const records=[];
-    const add=(id,title,category,parts=[])=>{
+    const add=(id,title,category,parts=[],aliases=[])=>{
       const body=parts.filter(Boolean).join("　").replace(/\s+/g," ");
-      records.push({id,title,category,body,search:normalize(title+" "+category+" "+body),key:normalize(title)});
+      records.push({id,title,category,body,search:normalize(title+" "+category+" "+body),key:normalize(title),aliases:aliases.map(normalize)});
     };
     for(const p of meta) {
       if(p.area==="saved") continue;
       add(p.id,p.title,areaNames[p.area],[p.summary]);
       essays[p.id]?.forEach((part,i)=>add(p.id+"-part-"+(i+1),part.title,p.title,part.paragraphs));
     }
+    add("family-"+families.indexOf("魔物"),"魔物图鉴","子种族图鉴",["按分布地域、外形和习性查找魔物。"]);
     for(const part of ruleFragments())add(part.id,part.title,pages.get(part.page).title,part.body);
     for(const [i,map] of world.maps.entries()) add(mapIds[i],map.label,"世界地图",[map.title,map.caption,map.alt]);
     const terms = rows => rows.flatMap(item=>[item.title,item.description]);
@@ -509,18 +560,17 @@
     }
     for(const site of sites.values()){
       const n=notes[site.id];
-      add("site-"+site.id,site.name,owner(site),[site.people,site.location,n.function,world.siteProfiles[site.id],n.layout,n.landmark,n.detail,n.approach,...roadsOf(site.id).map(r=>r.name)]);
+      add("site-"+site.id,site.name,owner(site),[siteKind(site),site.people,site.location,n.function,world.siteProfiles[site.id],n.layout,n.sceneAlt,n.landmark,n.detail,n.approach,...roadsOf(site.id).map(r=>r.name)]);
     }
-    for (const art of landmarks) add("art-"+art.id,art.title,"建筑与地标",[sites.get(art.site).name,art.kind,art.description]);
+    for (const art of landmarks) add("art-"+art.id,art.title,"建筑与地标",[sites.get(art.site).name,art.kind,art.description,art.alt]);
     for (const entry of people.values()) add("species-"+entry.id,entry.name,parents.has(entry.id)?parents.get(entry.id).name+" · 个体档案":"子种族图鉴",
-      [entry.family,entry.summary,entry.habitat,entry.traits,entry.behavior,entry.use,...(entry.notes||[]).flatMap(n=>[n.title,n.description]),
-        ...areasFor(entry.id).map(area=>area.name),...entry.sites.map(id=>sites.get(id).name),...(entry.aliases||[])]);
+      speciesTerms(entry),entry.aliases);
     return records;
   }
 
   window.ReferenceBook = {
     world, atlas, rules, sites, realms, areas, people, parents, families, notes, meta, pages, nested,
-    landmarks, areaNames, homeIds, icon, esc, link, action, thumb, scene, siteKind, owner, artCard,
+    landmarks, areaNames, homeIds, icon, esc, link, action, thumb, scene, speciesImage, dragonConcept, siteKind, owner, artCard,
     searchField, matches, normalize, groupBy, resolve, mapIds, routeKinds, render, buildIndex, ruleFragments
   };
 })();

@@ -2,7 +2,7 @@
 (function initMapTools(){
   "use strict";
   const {
-    world, atlas, areas, sites, notes, mapIds, owner, icon, esc, action, artCard, landmarks, searchField, routeKinds, matches
+    world, atlas, areas, sites, notes, mapIds, owner, icon, esc, action, artCard, landmarks, searchField, routeKinds, matches, scene
   } = window.ReferenceBook;
   // 每一张地图都用同一个相对坐标系。图标底部的尖端与底图点位重合。
   const sprite = {capital:0,town:1,village:2,fort:3,port:4,camp:5,tribe:6,watchtower:13,workshop:14};
@@ -28,7 +28,7 @@
   const legend = () => `<div class="legend" aria-label="道路图例">${Object.entries(routeKinds).map(([kind,term]) =>
     `<span><i class="${kind}" style="--road:${atlas.roads[kind].color}"></i>${term}</span>`).join("")}</div>`;
   const directoryRow = (site,chosen) => `<a class="directory-row${site.id === chosen?" located":""}" data-directory="${site.id}" href="#site-${site.id}">
-    <img src="./assets/settlements/index/${site.id}.webp" alt="" width="68" height="48" loading="lazy" decoding="async">
+    <img src="${scene(site.id,"index/")}" alt="" width="68" height="48" loading="lazy" decoding="async">
     <span><b>${esc(site.name)}</b><small>${esc(owner(site))}</small></span>${icon("right")}
   </a>`;
   /** 创建专题切换与名录。图像的所有操作都可通过名录或键盘访问。 */

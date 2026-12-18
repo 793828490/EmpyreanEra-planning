@@ -32,23 +32,23 @@
     {"id":"amber","name":"日珀城","realm":9,"kind":"capital","people":"人类","x":250,"y":449,"location":"曜烬沙海中央的常水绿洲"},
     {"id":"towers","name":"双塔埠","realm":9,"kind":"town","people":"人类","x":210,"y":464,"location":"绿洲西南盐井，双塔标识的换驮埠"},
     {"id":"sandfort","name":"沙弦堡","realm":9,"kind":"town","people":"人类","x":291,"y":448,"location":"绿洲东口，沙梁背风处"},
-    {"id":"grove","name":"鹿涧村","realm":0,"kind":"village","people":"鹿灵","x":286,"y":335,"location":"星野大森林南部、林镜外林溪谷"},
+    {"id":"grove","name":"鹿涧村","realm":0,"kind":"village","people":"鹿人","x":286,"y":335,"location":"星野大森林南部、林镜外林溪谷"},
     {"id":"relay","name":"飞栈驿","realm":0,"kind":"camp","people":"人类驿户","x":582,"y":355,"location":"暴风山东北，苍冕雪垭下山的换驮处"},
     {"id":"duskbell","name":"暮钟堡","realm":0,"kind":"fort","people":"吸血鬼","x":975,"y":257,"location":"苍冕山脉东麓的永暮尖崖，唤风古道从崖东绕过"},
-    {"id":"sunwatch","name":"巡日台","realm":0,"kind":"watchtower","people":"隼翼族","x":917,"y":200,"location":"苍冕山脉东段的雪峰之巅，可从暮钟堡沿隐秘荒路登顶"},
-    {"id":"ember","name":"赤炉镇","realm":0,"kind":"town","people":"棘鳞人","x":1188,"y":530,"location":"赤炉大火山西南的温热岩坡"},
-    {"id":"forge","name":"赤钻工坊","realm":0,"kind":"workshop","people":"诺姆","x":1259,"y":526,"location":"赤炉温坡的岩洞，沿小路向西可到赤炉镇"},
+    {"id":"sunwatch","name":"巡日台","realm":0,"kind":"watchtower","people":"羽人","x":917,"y":200,"location":"苍冕山脉东段的雪峰之巅，可从暮钟堡沿隐秘荒路登顶"},
+    {"id":"ember","name":"赤炉镇","realm":0,"kind":"town","people":"蜥蜴人","x":1188,"y":530,"location":"赤炉大火山西南的温热岩坡"},
+    {"id":"forge","name":"赤钻工坊","realm":0,"kind":"workshop","people":"侏儒","x":1259,"y":526,"location":"赤炉温坡的岩洞，沿小路向西可到赤炉镇"},
     {"id":"fishing","name":"风冕岬渔村","realm":null,"kind":"village","people":"人类渔户","x":1196,"y":295,"location":"晨风丘陵东南岸的风冕岬一带，标示渔村分布，具体村名和归属待定"},
     {"id":"bay","name":"银螺村","realm":0,"kind":"village","people":"人类","x":856,"y":592,"location":"银弧湾西北岸，林货换盐的独立村落"},
     {"id":"scale","name":"砂鳞营","realm":0,"kind":"camp","people":"蛇人","x":282,"y":646,"location":"断日大峡谷南缘的落光沙岸盐滩"},
     {"id":"harbor","name":"贝尔纳港","realm":0,"kind":"port","people":"人类","x":966,"y":761,"location":"银弧湾南侧，听潮岬避风泊地与卸货栈桥"},
     {"id":"sentry","name":"奥尔涅","realm":0,"kind":"village","people":"人类渔户","x":612,"y":215,"location":"沉星海渊南缘，孤帆岛南岸浅滩","island":"孤帆岛"},
     {"id":"shell","name":"云贝港","realm":0,"kind":"port","people":"人类","x":606,"y":710,"location":"云贝岛北向水湾内的独立港镇","island":"云贝岛"},
-    {"id":"nest","name":"织风巢","realm":0,"kind":"tribe","people":"鸦翼族","x":1276,"y":91,"location":"浮岚岛上层背风石台","island":"浮岚岛"},
+    {"id":"nest","name":"织风巢","realm":0,"kind":"tribe","people":"妖羽族","x":1276,"y":91,"location":"浮岚岛上层背风石台","island":"浮岚岛"},
     {"id":"horn","name":"烬角窟","realm":0,"kind":"tribe","people":"恶魔","x":136,"y":764,"location":"恶魔岛火口旁的黑岩洞群，散居各窟的恶魔在此议事","island":"恶魔岛"},
     {"id":"tide","name":"亚特兰蒂斯","realm":0,"kind":"tribe","people":"鲛人与人鱼","x":1188,"y":758,"location":"传说之岛上的海族据点，鲛人与人鱼共治","island":"传说之岛"},
-    {"id":"moss","name":"苔冠寨","realm":0,"kind":"tribe","people":"地精","x":568,"y":603,"location":"晴空森林深处，翠镜湖（又称暮翠湖）东南岸背水林坡，以树脂向鳃耳族换鱼"},
-    {"id":"egret","name":"伊洛汀村","realm":0,"kind":"village","people":"鳃耳族","x":601,"y":573,"location":"翠镜湖东面的河弯，村民为林缘行人摆渡"}
+    {"id":"moss","name":"苔冠寨","realm":0,"kind":"tribe","people":"哥布林","x":568,"y":603,"location":"晴空森林深处，翠镜湖（又称暮翠湖）东南岸背水林坡，以树脂向湖栖族换鱼"},
+    {"id":"egret","name":"伊洛汀村","realm":0,"kind":"village","people":"湖栖族","x":601,"y":573,"location":"翠镜湖东面的河弯，村民为林缘行人摆渡"}
   ],
   "junctions": [
     {"id":"forest-fork","name":"北麓林口","x":367,"y":337}
@@ -86,6 +86,6 @@
     {"name":"碎石猎径","kind":"hidden","from":"duskbell","to":"lamp","via":[[983,270],[980,285],[990,296],[981,309],[983,321],[968,333],[974,344]]},
     {"name":"暮钟堡至巡日台","kind":"hidden","from":"duskbell","to":"sunwatch","via":[[963,254],[952,255],[943,248],[948,241],[937,235],[931,224],[921,220],[925,212]],"travel":"从暮钟堡循隐秘荒路向西北攀上山脊，沿雪坡登顶可达巡日台。"},
     {"name":"赤坡采药径","kind":"hidden","from":"reed","to":"ember","via":[[997,473],[1013,474],[1028,486],[1047,490],[1062,499],[1081,498],[1095,512],[1118,512],[1137,523],[1158,520],[1170,531]]},
-    {"name":"树脂小径","kind":"hidden","from":"egret","to":"moss","via":[[594,579],[593,588],[583,592],[578,600]],"travel":"地精在树根内侧刻下路标，循小径去伊洛汀村用树脂换鱼。雨季蕨丛常会遮住路标。"}
+    {"name":"树脂小径","kind":"hidden","from":"egret","to":"moss","via":[[594,579],[593,588],[583,592],[578,600]],"travel":"哥布林在树根内侧刻下路标，循小径去伊洛汀村用树脂换鱼。雨季蕨丛常会遮住路标。"}
   ]
 }

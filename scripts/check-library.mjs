@@ -40,32 +40,39 @@ function verifyLibrary(){
   // 子种族与个体使用同一个字段标准，个体只从所属子种族进入。
   const entries=species.flatMap(entry=>[entry,...(entry.individuals||[])]);
   unique(entries.map(entry=>entry.id),"图鉴");
-  unique(entries.filter(entry=>!entry.representative).map(entry=>entry.image),"图鉴原图");
+  unique(species.map(entry=>entry.name),"子种族名称");
+  unique(entries.map(entry=>entry.image),"图鉴线稿");
+  unique(entries.map(entry=>entry.version),"图鉴线稿内容");
+  unique(entries.filter(entry=>entry.quest).map(entry=>entry.quest.title),"委托名称");
   for(const entry of entries) {
-    fields(entry,"id name family summary habitat traits behavior use image alt",entry.id);
+    fields(entry,"id name family summary habitat traits behavior use image version alt",entry.id);
     slug(entry.id);
     assert(Array.isArray(entry.sites),`${entry.name} 缺少据点列表`);
     unique(entry.sites,entry.name);
     for(const site of entry.sites) assert(sites.has(site),`${entry.name} 引用了未知地点 ${site}`);
     for(const note of entry.notes||[]) fields(note,"title description",entry.name);
+    if(entry.quest) fields(entry.quest,"title tactic",entry.name);
+    for(const id of entry.related||[]) assert(id!==entry.id && people.has(id),`${entry.name} 关联图鉴有误 ${id}`);
     if(parents.has(entry.id)) assert.equal(entry.family,parents.get(entry.id).family,`${entry.name} 的图鉴分类有误`);
     if(entry.representative) {
-      const person=people.get(entry.representative);
       assert.equal(parents.get(entry.representative),entry,`${entry.name} 的形象代表须属于该子种族`);
-      assert(entry.image===person.image && entry.version===person.version,`${entry.name} 须与形象代表共用原图及版本`);
     }
-    assert.match(entry.image,/^[a-z0-9-]+\.(jpg|png|webp)$/i);
+    assert.equal(entry.image,entry.id+"-ink.webp",`${entry.name} 需要独立的图鉴线稿`);
     const file=asset("species/"+entry.image);
-    if(entry.version) {
-      const version=createHash("sha256").update(readFileSync(file)).digest("hex").slice(0,12);
-      assert.equal(entry.version,version,`${entry.name} 原图已变化，请先核对来源和形态，再同步 species.js 中的 version`);
-    }
+    asset("species/thumbs/"+entry.image);
+    const version=createHash("sha256").update(readFileSync(file)).digest("hex").slice(0,12);
+    assert.equal(entry.version,version,`${entry.name} 原图已变化，请先核对来源和形态，再同步 species.js 中的 version`);
   }
   const storm=people.get("storm-dragon");
   assert.equal(parents.get(storm?.id)?.id,"dragon","暴风龙须登记为龙族个体");
   assert.equal(people.get("dragon").representative,storm.id,"龙族应以暴风龙为形象代表");
-  assert.equal(storm.image,"25.jpg","请核对项目中的暴风龙原图");
-  assert(storm.version,"暴风龙原图须保留内容版本号");
+  // 企划和首页仍需发布彩色原画，独立于两幅图鉴线稿核对。
+  const concept=book.dragonConcept;
+  fields(concept,"image version alt","暴风龙项目概念图");
+  assert.equal(concept.image,"25.jpg");
+  const hash=createHash("sha256").update(readFileSync(asset("species/"+concept.image))).digest("hex");
+  assert.equal(hash,"e9f15e05420a52b998f376a1b6c3e9acd744c4cd292de7ea8ce8e5b926a4efeb","暴风龙概念原画已变化");
+  assert.equal(concept.version,hash.slice(0,12));
 
   // 对照制图数据，避免只改 atlas.json 却未更新网页路网。
   for (const [key,records] of [["sites",source.sites],["realms",source.realms],["junctions",source.junctions],["routes",source.roads]]) {
@@ -89,28 +96,52 @@ function verifyLibrary(){
     assert.equal(atlas.sites.filter(s=>s.realm===realm.id && s.kind==="capital").length,1,`${realm.name} 需指定一处首府`);
   }
   unique(world.regions.map(entry=>entry.id),"地域");
+  const habitats=new Set();
   const occupied=world.regions.flatMap(area=>area.sites);
   unique(occupied,"所属地域中的城镇");
   for(const area of world.regions) {
     fields(area,"id name zone overview",area.id);
     for(const id of area.sites) assert(sites.has(id),`${area.name} 引用了未知据点 ${id}`);
-    for(const id of [...area.species,...(area.reports||[])]) assert(people.has(id),`${area.name} 引用了未知图鉴 ${id}`);
+    const sightings=[...area.species,...(area.reports||[])];
+    unique(sightings,area.name+" 的分布与目击记录");
+    for(const id of sightings) {
+      assert(people.has(id),`${area.name} 引用了未知图鉴 ${id}`);
+      habitats.add(id);
+    }
+  }
+  const monsters=species.filter(entry=>entry.family==="魔物");
+  for(const entry of species.filter(entry=>entry.family==="魔物" || entry.quest)) {
+    assert(habitats.has(entry.id),`${entry.name} 缺少分布地域或目击记录`);
+  }
+  for(const source of world.manaSites) {
+    const ids=source.species||[];
+    unique(ids,source.title+" 的相关图鉴");
+    for(const id of ids) {
+      assert(people.get(id)?.sites.includes(source.site),`${source.title} 的图鉴 ${id} 未关联对应据点`);
+    }
   }
   for(const site of sites.values()) {
     slug(site.id);
     assert(site.realm===0 || site.realm===null || realms.has(site.realm),`${site.name} 的归属有误`);
     assert(occupied.includes(site.id) && world.siteProfiles[site.id],`${site.name} 缺少地域或文化资料`);
-    fields(notes[site.id],"function layout landmark detail approach",site.name);
+    fields(notes[site.id],"function layout landmark detail approach sceneAlt focusAlt",site.name);
+    assert.equal(landmarks.filter(art=>art.site===site.id && art.kind==="建筑").length,1,`${site.name} 缺少独立的建筑近景`);
     asset(`settlements/index/${site.id}.webp`);
   }
-  for(const art of landmarks) assert(sites.has(art.site),`${art.title} 缺少关联据点`);
+  for(const art of landmarks) {
+    fields(art,"title description alt",art.id);
+    assert(sites.has(art.site),`${art.title} 缺少关联据点`);
+  }
   const scenes=[...atlas.sites,...landmarks].map(record=>record.id);
   unique(scenes,"场景设定图");
+  const sceneHashes=[];
   for(const id of scenes) {
     slug(id);
-    asset(`settlements/${id}.webp`);
+    const file=asset(`settlements/${id}.webp`);
+    sceneHashes.push(createHash("sha256").update(readFileSync(file)).digest("hex"));
     asset(`settlements/thumbs/${id}.webp`);
   }
+  unique(sceneHashes,"场景线稿内容");
   for(const map of world.maps) asset("map/"+map.image);
   asset("map/settlement-stickers.svg");
   unique(book.meta.map(entry=>entry.id),"目录");
@@ -119,7 +150,7 @@ function verifyLibrary(){
     const [name,id]=entry.pictures[0].src.replace("./assets/","").split("#");
     assert(readFileSync(asset(name),"utf8").includes(`id="${id}"`),`${entry.name} 的图标缺失`);
   }
-  console.log(`校验通过 · ${species.length} 个子种族、${parents.size} 个独立个体、${sites.size} 处聚落、${landmarks.length} 张地标图、${rules.pages.length} 篇规则与技术文档`);
+  console.log(`校验通过 · ${species.length} 个子种族（其中 ${monsters.length} 种魔物）、${parents.size} 个独立个体、${sites.size} 处聚落、${landmarks.length} 张地标图、${rules.pages.length} 篇规则与技术文档`);
   return art;
 }
 
