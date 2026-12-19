@@ -34,8 +34,17 @@
 .cover-brand img {width:clamp(37px,3.2vw,56px);height:auto;filter:brightness(0) saturate(100%) invert(91%) sepia(21%) saturate(710%) hue-rotate(346deg) brightness(101%)}
 .cover-bookmarks {padding:8px 0 8px 16px;gap:9px;color:#f9f2df;font-size:15px;letter-spacing:.08em;text-shadow:0 2px 6px #091727}
 .cover-bookmarks .symbol {width:20px;height:20px;color:var(--gilt);stroke-width:1.55}
+.cover-actions {display:flex;align-items:center;gap:clamp(9px,1.45vw,26px)}
+.cover-editor {padding-left:0}
+@media (max-width:560px) {
+  .cover-actions a {padding-left:0;letter-spacing:0}
+  .cover-actions .symbol {width:15px}
+}
+@media (max-width:380px) {
+  .cover-actions [data-icon] {display:none}
+}
 .cover-bookmarks:hover {color:var(--gilt)}
-.at-cover:has(.saved-link.filled) .cover-bookmarks .symbol {fill:var(--gilt)}
+.at-cover:has(.saved-link.filled) .cover-bookmarks[href="#bookmarks"] .symbol {fill:var(--gilt)}
 .cover-scene {position:relative;container-type:size;display:grid;align-items:center}
 .cover-figure {
   position:absolute;display:block;right:0;top:-1.5%;width:min(68vw,126cqh);aspect-ratio:1;

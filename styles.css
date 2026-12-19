@@ -86,6 +86,26 @@ button,a {transition:color .16s,background-color .16s,border-color .16s,box-shad
 .search-open:hover,.filter-field:focus-within {background:var(--panel);border-color:#94afa6}
 kbd {flex-shrink:0;font:12px/1.5 var(--sans);color:#77807e;border:1px solid #dedfd7;border-radius:4px;padding:0 5px;margin-left:auto;background:var(--panel)}
 .menu-toggle {display:none}
+/* 画布需要完整的可用宽度。主导航常驻，目录可由左上角按钮展开。 */
+.at-studio .reader {display:block;min-height:0}
+.at-studio #main {padding:0;max-width:none;height:calc(100vh - var(--bar));height:calc(100dvh - var(--bar));overflow:hidden}
+.at-studio .menu-toggle {display:inline-grid}
+@media(min-width:941px) {
+  .at-studio .topbar {padding-left:clamp(12px,1.4vw,26px)}
+  .at-studio .brand {width:auto;padding-left:0;margin-left:calc(-1 * clamp(8px,1.45vw,32px))}
+}
+.at-studio #sidebar {position:fixed;left:0;top:var(--bar);z-index:18;width:252px;height:calc(100dvh - var(--bar));transform:translateX(-105%);visibility:hidden}
+.at-studio.drawer-open #sidebar {transform:none;visibility:visible;box-shadow:9px 16px 40px #13252223}
+.at-studio .drawer-scrim {display:block;position:fixed;inset:var(--bar) 0 0;background:#20352f55;z-index:17}
+#terrain-host {display:block;height:100%}
+#terrain-host .empty {padding-top:18vh}
+@media(max-height:520px) and (orientation:landscape) {
+  .at-studio {--bar:46px}
+  .at-studio .topbar {height:var(--bar);display:flex;justify-content:space-between}
+  .at-studio .top-nav {display:none}
+  .at-studio .topbar .brand {margin-right:auto}
+  .at-studio .topbar .brand img {width:30px;height:30px}
+}
 .reader {display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:calc(100svh - var(--bar))}
 #sidebar {
   position:sticky;top:var(--bar);height:calc(100svh - var(--bar));overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
@@ -133,6 +153,11 @@ kbd {flex-shrink:0;font:12px/1.5 var(--sans);color:#77807e;border:1px solid #ded
 .map-tabs .symbol {width:17px;height:17px}
 .map-tabs a:hover {color:#193f39;background:#e6ece5}
 .map-tabs a[aria-current] {background:var(--teal);color:#fff;box-shadow:0 1px 3px #103e3421}
+.map-tabs .terrain-entry {color:var(--pine);font-weight:600;background:#e1ebe1}
+@media(max-width:520px){
+  .map-tabs a .symbol {display:none}
+  .map-tabs a.terrain-entry {flex:1.45}
+}
 
 /* 地图与名录按图件的实际高度对齐，列表滚动不改变左侧图件布局。 */
 .map-columns {display:grid;grid-template-columns:minmax(0,1fr) clamp(237px,21vw,321px);gap:clamp(18px,1.75vw,32px)}
@@ -295,6 +320,15 @@ code {font:500 15px/1.9 Consolas,var(--sans)}
 .rule-preview input,.rule-preview select,.filter-bar select {width:100%;background:var(--panel);border:1px solid #d1dacf;padding:8px 10px;border-radius:6px;color:var(--ink);height:40px;font-size:15px}
 .rule-preview output {display:flex;flex-wrap:wrap;gap:5px 19px;flex-basis:100%;border-top:1px solid #cdd9cd;padding-top:11px;color:var(--pine);font-size:15px}
 .rule-preview output strong {flex-basis:100%;font-size:17px}
+.xp-curve {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin:20px 0}
+.xp-curve>div {background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 22px 38px 56px;break-inside:avoid}
+.xp-curve strong {display:block;margin:0 0 19px -40px;font-size:14px;color:var(--pine)}
+.xp-curve>div>svg {display:block;width:100%;height:clamp(140px,21vw,180px);overflow:visible;font-size:13px;fill:var(--quiet);font-variant-numeric:tabular-nums}
+.xp-curve line {stroke:var(--line)}
+.xp-curve .lower {color:var(--brass)}
+.xp-curve .higher {color:var(--teal)}
+.xp-curve polyline {fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round}
+.xp-curve circle {fill:currentColor;stroke:var(--panel);stroke-width:1.2}
 .xp-preview {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-variant-numeric:tabular-nums}
 .xp-preview :is(p,output,.xp-scale) {grid-column:1/-1}
 .xp-preview p {font-size:14px}

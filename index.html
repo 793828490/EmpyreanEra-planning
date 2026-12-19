@@ -7,18 +7,18 @@
   <meta name="description" content="《晴空纪》开发资料库。查阅晴空大陆的地图、城镇建筑、族群文化、游戏规则和技术方案。">
   <title>晴空纪 · 开发资料库</title>
   <link rel="icon" type="image/svg+xml" href="./assets/crest.svg">
-  <link rel="stylesheet" href="./styles.css?v=growth-1">
-  <link rel="stylesheet" href="./cover.css?v=bestiary-2">
+  <link rel="stylesheet" href="./styles.css?v=growth-4-terrain-2">
+  <link rel="stylesheet" href="./cover.css?v=bestiary-2-terrain-2">
   <!-- 采用普通脚本，直接打开本地文件时资料、搜索和试算也可使用。 -->
   <script src="./data.js?v=growth-1-folio-4" defer></script>
   <script src="./assets/map/journey-atlas.js?v=folio-1" defer></script>
   <script src="./places.js?v=landmarks-4" defer></script>
   <script src="./species.js?v=growth-1-folio-4" defer></script>
   <script src="./homestead.js?v=land-1" defer></script>
-  <script src="./rules.js?v=growth-1-folio-4" defer></script>
-  <script src="./library.js?v=growth-1-folio-4" defer></script>
-  <script src="./maps.js?v=landmarks-4" defer></script>
-  <script src="./app.js?v=landmarks-4" defer></script>
+  <script src="./rules.js?v=growth-9-folio-4-terrain-2" defer></script>
+  <script src="./library.js?v=growth-1-folio-4-terrain-2" defer></script>
+  <script src="./maps.js?v=landmarks-4-terrain-2" defer></script>
+  <script src="./app.js?v=landmarks-4-terrain-2" defer></script>
 </head>
 <body class="at-cover">
   <a class="skip" href="#main">跳至正文</a>
@@ -48,11 +48,142 @@
     <button class="drawer-scrim" aria-label="关闭目录" hidden tabindex="-1"></button>
     <main id="main" tabindex="-1"><noscript>请启用 JavaScript 后查阅本地资料库。</noscript></main>
   </div>
+  <!-- 编辑器与资料库共用一个文档和浏览器存储。首次进入时按依赖顺序加载本地脚本。 -->
+  <template id="terrain-scripts">
+    <script src="./terrain/catalog.js?v=seasons-1"></script>
+    <script src="./terrain/model.js?v=seasons-1"></script>
+    <script src="./terrain/atlas.js?v=seasons-1"></script>
+    <script src="./terrain/scenes.js?v=seasons-1"></script>
+    <script src="./terrain/plans.js?v=seasons-1"></script>
+    <script src="./terrain/map.js?v=seasons-1"></script>
+    <script src="./terrain/profile.js?v=seasons-1"></script>
+    <script src="./terrain/shapes.js?v=seasons-1"></script>
+    <script src="./terrain/preview.js?v=seasons-1"></script>
+    <script src="./terrain/mesh.js?v=seasons-1"></script>
+    <script src="./terrain/bridges.js?v=seasons-1"></script>
+    <script src="./terrain/export.js?v=seasons-1"></script>
+    <script src="./terrain/controls.js?v=seasons-1"></script>
+    <script src="./terrain/gallery.js?v=seasons-1"></script>
+    <script src="./terrain/editor.js?v=seasons-1"></script>
+  </template>
+  <template id="terrain-template">
+    <link rel="stylesheet" href="./terrain/editor.css?v=seasons-1">
+    <section id="gallery" aria-label="地图方案库" data-unity-review="local" hidden></section>
+    <section id="studio" aria-label="世界地形编辑器" hidden>
+      <header>
+        <button id="plans" class="outline" title="返回地图方案库"><i data-i="gallery"></i>方案库</button>
+        <h1>地形编辑器</h1>
+        <div class="document">
+          <button id="rename" title="修改方案名称和世界参数"><span id="name"></span><i data-i="edit"></i></button>
+          <small id="state"></small>
+        </div>
+        <nav aria-label="方案操作">
+          <button id="help" class="icon" title="操作指南" aria-label="操作指南"><i data-i="help"></i></button>
+          <button id="save" class="outline"><i data-i="save"></i>保存</button>
+          <button id="export" class="primary"><i data-i="export"></i>导出</button>
+        </nav>
+      </header>
+      <div class="bench">
+        <aside aria-label="编辑工具" id="tools">
+          <div class="tabs" role="group" aria-label="编辑图层">
+            <button data-tab="land" aria-pressed="true"><i data-i="mountain"></i>地形</button>
+            <button data-tab="surface"><i data-i="paint"></i>地表</button>
+            <button data-tab="plant"><i data-i="leaf"></i>布景</button>
+            <button data-tab="water"><i data-i="water"></i>水系</button>
+          </div>
+          <div id="inspector"></div>
+          <div class="specs">
+            <button id="config"><i data-i="settings"></i>世界与分块<span id="tileCount"></span><i data-i="next"></i></button>
+            <div id="dimensions"></div>
+          </div>
+        </aside>
+        <section class="workspace" aria-label="地形画布">
+          <div class="toolbar">
+            <div class="row history">
+              <button id="undo" class="icon" aria-label="撤销" title="撤销 (Ctrl Z)" disabled><i data-i="undo"></i></button>
+              <button id="redo" class="icon" aria-label="重做" title="重做 (Ctrl Shift Z)" disabled><i data-i="redo"></i></button>
+            </div>
+            <div class="row cursor" role="group" aria-label="指针">
+              <button data-cursor="draw" class="icon" aria-label="画笔" title="画笔 (B)" aria-pressed="true"><i data-i="brush"></i></button>
+              <button data-cursor="pan" class="icon" aria-label="平移" title="平移 (H)，也可按住空格拖动"><i data-i="hand"></i></button>
+              <button data-cursor="sample" class="icon" aria-label="取样" title="取样 (I)，也可按住 Alt 点击"><i data-i="dropper"></i></button>
+              <button data-cursor="profile" aria-label="剖面测量" title="拖线测量海拔剖面 (P)"><i data-i="profile"></i><span>剖面</span></button>
+            </div>
+            <div class="switch" role="group" aria-label="视图">
+              <button data-view="map" aria-pressed="true">综合图</button>
+              <button data-view="height">海拔图</button>
+              <button data-view="3d"><i data-i="cube"></i>3D 预览</button>
+            </div>
+            <button id="layers" aria-label="图层" aria-expanded="false" aria-controls="layerMenu"><i data-i="layers"></i><span>图层</span><i data-i="down"></i></button>
+            <div id="layerMenu" hidden>
+              <label><input type="checkbox" data-layer="water" checked>水面</label>
+              <label><input type="checkbox" data-layer="plants" checked>花草树石</label>
+              <label class="flat"><input type="checkbox" data-layer="sites">行旅图据点</label>
+              <label class="flat"><input type="checkbox" data-layer="grid">分块与编号</label>
+              <label class="flat"><input type="checkbox" data-layer="contours">等高线</label>
+              <label class="flat">等高距<select data-layer="interval"><option value="10">10 m</option><option value="25">25 m</option><option selected value="50">50 m</option><option value="100">100 m</option><option value="250">250 m</option></select></label>
+              <label class="flat"><input type="checkbox" data-layer="reference">原始地形图</label>
+              <label class="flat">叠印<input type="range" min="0" max="100" value="55" data-layer="opacity"></label>
+              <small>图层开关只影响预览。</small>
+            </div>
+          </div>
+          <div class="stage">
+            <canvas tabindex="0" id="map" aria-label="世界地形编辑区，拖动画笔绘制，滚轮缩放，按空格拖移"></canvas>
+            <canvas tabindex="0" id="preview" aria-label="三维地形预览" hidden></canvas>
+            <svg aria-hidden="true" id="transect" hidden></svg>
+            <div id="profile" hidden>
+              <div class="line"><strong>海拔剖面</strong><button id="clearSection" class="icon" aria-label="结束测量"><i data-i="close"></i></button></div>
+              <svg role="img" aria-label="地面与水面沿测线的高度变化"></svg>
+              <div class="readout"></div>
+            </div>
+            <div id="brush" hidden></div>
+            <div class="rose" aria-hidden="true">
+              <svg viewBox="0 0 66 80">
+                <text x="33" y="12" fill="currentColor" text-anchor="middle">N</text>
+                <g stroke="currentColor" fill="none" stroke-width=".9">
+                  <circle cx="33" cy="45" r="21"/><circle cx="33" cy="45" r="25" stroke-dasharray="1 4"/>
+                  <path d="m33 16 5 24 23 5-23 5-5 23-5-23-23-5 23-5Z"/>
+                  <path fill="currentColor" d="M33 16v29l-5-5Zm0 29 5 5-5 23Zm0 0-5 5-23-5Zm0 0 5-5 23 5Z"/>
+                </g>
+              </svg>
+            </div>
+            <div class="weather" role="group" aria-label="四季">
+              <button data-season="0" title="春季">春</button><button data-season="1" title="夏季">夏</button>
+              <button data-season="2" title="秋季">秋</button><button data-season="3" title="冬季">冬</button>
+              <button id="cycle" aria-label="播放四季变化" title="播放四季变化"><i data-i="play"></i></button>
+            </div>
+            <div class="zoom">
+              <button id="zoomOut" class="icon" title="缩小" aria-label="缩小"><i data-i="minus"></i></button>
+              <button id="fit" title="全图复位 (0)">100%</button>
+              <button id="zoomIn" class="icon" title="放大" aria-label="放大"><i data-i="plus"></i></button>
+            </div>
+            <div class="ruler"></div>
+            <div id="legend" hidden><div></div><span></span></div>
+            <div id="notice" role="status" hidden></div>
+          </div>
+          <footer>
+            <span id="hint"></span>
+            <div id="coords"><span id="position"></span><b id="altitude"></b><span id="material"></span></div>
+          </footer>
+        </section>
+      </div>
+    </section>
+    <dialog id="panel" aria-labelledby="dialogTitle">
+      <div class="dialogHead"><h2 id="dialogTitle"></h2><button class="icon" aria-label="关闭" id="close"><i data-i="close"></i></button></div>
+      <div id="body"></div>
+      <div role="alert" id="error" hidden></div>
+      <div id="actions"></div>
+    </dialog>
+    <input type="file" id="input" hidden accept=".json,application/json">
+  </template>
   <template id="cover-template">
     <div class="cover">
       <div class="cover-bar">
         <span class="cover-brand"><img src="./assets/crest.svg" width="46" height="46" alt="">开发资料库</span>
-        <a class="cover-bookmarks" href="#bookmarks"><span data-icon="bookmark"></span>我的收藏</a>
+        <div class="cover-actions">
+          <a class="cover-bookmarks cover-editor" href="#world-editor"><span data-icon="feather"></span>地形编辑器</a>
+          <a class="cover-bookmarks" href="#bookmarks"><span data-icon="bookmark"></span>我的收藏</a>
+        </div>
       </div>
       <section class="cover-scene" aria-labelledby="cover-title">
         <a class="cover-figure" href="#species-storm-dragon" aria-label="查阅暴风龙个体档案">

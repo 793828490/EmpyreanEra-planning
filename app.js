@@ -85,9 +85,10 @@
         }
       });
       document.addEventListener("keydown",event=>{
-        if (event.altKey || event.isComposing || document.querySelector("dialog[open]")) return;
+        if (event.altKey || event.isComposing || document.querySelector("dialog[open]") ||
+            studioRoot?.querySelector("dialog[open]")) return;
         if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="k") ||
-            (event.key==="/" && !event.target.closest("input,textarea,select,[contenteditable]"))) {
+            (event.key==="/" && !event.composedPath()[0].closest("input,textarea,select,[contenteditable]"))) {
           event.preventDefault();
           this.open();
         }
@@ -146,7 +147,7 @@
     menu.setAttribute("aria-label",open?"关闭资料目录":"打开资料目录");
     menu.innerHTML=icon(open?"close":"menu");
     drawerCover.hidden=!open;
-    sidebar.inert=mobile.matches&&!open;
+    sidebar.inert=(mobile.matches || document.body.classList.contains("at-studio")) && !open;
     main.inert=open;
     if (open) {
       const target=sidebar.querySelector("[aria-current]")||sidebar.querySelector("a");
@@ -314,7 +315,45 @@
     window.scrollTo({top:0,behavior:"instant"});
     main.focus({preventScroll:true});
   }
+  // 只在首次进入时加载编辑器。离开页面时保留未保存的笔迹和撤销记录，停止三维绘制。
+  const studioHost=document.createElement("div");
+  studioHost.id="terrain-host";
+  let studioRoot,studio,studioLoad;
+  function loadEditor() {
+    const files=document.querySelector("#terrain-scripts").content.querySelectorAll("script");
+    return Promise.all([...files].map(source=>new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.async=false;
+      script.src=source.src;
+      script.onload=resolve;
+      script.onerror=()=>reject(Error("无法加载 "+script.src.split("/").pop().split("?")[0]));
+      document.head.append(script);
+    })));
+  }
+  async function showEditor() {
+    if (!studioHost.isConnected) main.replaceChildren(studioHost);
+    if (studio) return studio.enter();
+    try {
+      studioHost.innerHTML='<p class="empty" role="status">正在准备地图方案库…</p>';
+      studioLoad ??= loadEditor();
+      await studioLoad;
+      if (!studioHost.isConnected || studio) return;
+      studioRoot ??= studioHost.attachShadow({mode:"open"});
+      studioRoot.replaceChildren(document.getElementById("terrain-template").content.cloneNode(true));
+      studio=window.TerrainEditor(studioRoot,go);
+      studio.enter();
+    } catch(error) {
+      studioLoad=null;
+      const node=studioRoot || studioHost;
+      node.innerHTML='<div class="empty"><p></p><button class="text-action">重新加载</button></div>';
+      node.querySelector("p").textContent="地图编辑器加载失败。"+error.message;
+      node.querySelector("button").onclick=showEditor;
+      console.error(error);
+    }
+  }
   function showPage(key,pos) {
+    if (current?.id==="world-editor" && key!=="world-editor") studio?.leave();
+    document.body.classList.toggle("at-studio",key==="world-editor");
     document.querySelectorAll("dialog[open]").forEach(d=>d.close());
     setDrawer(false);
     document.body.classList.toggle("at-cover",key==="home");
@@ -334,6 +373,15 @@
     current=page;
     document.title=page.title+" · 晴空纪开发资料库";
     updateNav(page);
+    if(page.id==="world-editor") {
+      main.dataset.page=page.id;
+      refreshOutline=null;
+      showEditor();
+      window.scrollTo(0,0);
+      main.focus({preventScroll:true});
+      favorites.sync();
+      return;
+    }
     if(!same) {
       main.innerHTML=header(page)+`<div class="page-content"><div class="page-body"></div></div>`;
       const body=main.querySelector(".page-body");

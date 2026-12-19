@@ -126,9 +126,12 @@
          <p>公会另按专长${link("guild-professions", "认定职业")}。玩家还可用${link("experience-conversion", "经验兑换能力点")}自由加点。加点会影响隐性真实评级，公会晋阶仍须经公会评定。</p>`]
     ]);
 
-  // 经验提案。正负阶差互为倒数，距离越远，再跨一阶时的倍率变化越大。
+  // 两侧从同阶的 1 倍出发。低阶收益下降较快，越阶奖励上升较缓。
+  const xpCurve = { high: 50, low: 0.01, rewardDecay: 0.75, penaltyDecay: 0.4 };
   function experienceFactor(gap) {
-    return 2 ** (gap * (8 + Math.abs(gap)) / 16);
+    const limit = gap < 0 ? xpCurve.low : xpCurve.high;
+    const decay = gap < 0 ? xpCurve.penaltyDecay : xpCurve.rewardDecay;
+    return limit + (1 - limit) * decay ** Math.abs(gap);
   }
 
   // 示例种族 F 至 SSS 的成长倍率依次取 1 至 9，每阶固定增长 5 × 该阶倍率。
@@ -138,10 +141,51 @@
   ];
   const xpFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 5 });
 
+  // 算例与曲线共用参数，按相邻两阶的实际倍率差展示每步增减。
+  function experienceSteps(direction) {
+    return [1, 2, 3].map(n => xpFormat.format(Math.abs(
+      experienceFactor(direction * n) - experienceFactor(direction * (n - 1))
+    ))).join("、");
+  }
+
   // 仅在显示时取近似值。临界分数不显示成已经到达的门槛，余数也不能显示成 100。
   function formatGrowth(value) {
     const label = xpFormat.format(value);
     return !Number.isInteger(value) && !label.includes(".") ? String(value) : label;
+  }
+
+  // 两侧量级差异较大，分别使用线性刻度，便于看清低阶收益的变化。
+  function experienceChart() {
+    const gaps = ranks.map((_, i) => i);
+    const x = i => 100 * i / (ranks.length - 1);
+    const plot = (direction, title, ticks) => {
+      const y = m => 100 * (1 - m / ticks.at(-1));
+      const points = gaps.map(i => [x(i), y(experienceFactor(i * direction))]);
+      return `<div>
+        <strong>${title}</strong>
+        <svg class="${direction > 0 ? "higher" : "lower"}" role="img" aria-label="${title}，从同阶到相差八阶，倍率变化逐渐趋缓。数值见下表。">
+          ${ticks.map(m => `<line y1="${y(m)}%" y2="${y(m)}%" x2="100%"/>
+            <text x="-8" y="${y(m)}%" dy=".35em" text-anchor="end">${m}×</text>`).join("")}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">
+            <polyline points="${points.join(" ")}" vector-effect="non-scaling-stroke"/>
+          </svg>
+          ${points.map(([cx, cy], i) => `<circle cx="${cx}%" cy="${cy}%" r="3.5"/>
+            ${i % 2 === 0 ? `<text x="${cx}%" y="100%" dy="1.8em" text-anchor="middle">${i === 0 ? "同阶" : direction > 0 ? "+" + i : "−" + i}</text>` : ""}`).join("")}
+        </svg>
+      </div>`;
+    };
+    return `<figure class="xp-curve">
+      ${plot(1, `越阶奖励 · 高八阶约 ${numberFormat.format(experienceFactor(ranks.length - 1))} 倍`, Array.from({ length: 6 }, (_, i) => xpCurve.high * i / 5))}
+      ${plot(-1, `低阶衰减 · 低八阶约 ${xpFormat.format(experienceFactor(1 - ranks.length))} 倍`, [0, 0.25, 0.5, 0.75, 1])}
+    </figure>`;
+  }
+
+  const xpExample = { base: 20, carry: 95 };
+  function experienceExample() {
+    const { base, carry } = xpExample;
+    const earned = base * experienceFactor(1);
+    const total = carry + earned;
+    return `<p>例如已有 ${carry} 点经验，击杀基础经验为 ${base}、比自己高一阶的敌人，获得 ${xpFormat.format(earned)} 点经验。累计 ${xpFormat.format(total)} 点，兑换 ${Math.floor(total / 100)} 点能力点后余 ${xpFormat.format(total % 100)} 点。兑换不会提升${link("guild-growth", "公会评级")}。</p>`;
   }
 
   function experienceFields() {
@@ -156,8 +200,8 @@
       <p><strong>击杀结算</strong></p>
       <label>敌方评级<select id="xp-target">${ranks.map((rank, i) =>
         `<option value="${i}"${rank === "A" ? " selected" : ""}>${rank}</option>`).join("")}</select></label>
-      ${numberField("xp-base", "敌方基础经验", 20)}
-      ${numberField("xp-remainder", "已有经验", 95)}
+      ${numberField("xp-base", "敌方基础经验", xpExample.base)}
+      ${numberField("xp-remainder", "已有经验", xpExample.carry)}
       <output for="${ids} xp-target xp-base xp-remainder" id="xp-results"></output>
     </div>`;
   }
@@ -185,12 +229,14 @@
       const gap = Number(enemy.value) - rank;
       const factor = experienceFactor(gap);
       const earned = initial * factor;
-      const total = carry + earned;
+      // 去掉浮点加法在整百兑换时留下的极小尾差。
+      const total = Number((carry + earned).toPrecision(15));
       if (total > Number.MAX_SAFE_INTEGER) return [own, "经验数值过大，无法精确结算。"];
-      const sign = Number(factor.toFixed(5)) === factor && Number(earned.toFixed(5)) === earned ? "=" : "≈";
+      const exact = n => Number(n.toFixed(5)) === Number(n.toPrecision(15));
+      const sign = exact(factor) && exact(earned) ? "=" : "≈";
       return [
         `${own} · 阶差 ${gap > 0 ? "+" : ""}${gap}`,
-        `获得经验 ${formatGrowth(initial)} × ${formatGrowth(factor)} ${sign} ${formatGrowth(earned)}`,
+        `获得经验 ${formatGrowth(initial)} × ${xpFormat.format(factor)} ${sign} ${xpFormat.format(earned)}`,
         `兑换 ${formatGrowth(Math.floor(total / 100))} 点能力点`,
         `剩余经验 ${formatGrowth(total % 100)}`
       ];
@@ -198,11 +244,11 @@
   }
 
   addPage(growth, "kill-experience", "击杀经验与能力点",
-    "玩家击杀敌人时，用自身属性推算的隐性真实评级与敌方评级比较。同阶获得敌方种族的全部基础经验，阶差越大，奖励或衰减越快。", [
+    "击杀经验取决于敌方评级与玩家隐性真实评级的差距。同阶获得敌方种族的全部基础经验。从同阶到相差一阶时，经验变化最大，随后每一步的变化量逐渐减小。", [
       ["experience-conversion", "每满 100 点兑换能力点",
         `<p>每个种族都有隐藏的被击杀经验值，作为结算的基础经验。经验归击杀者所有，每满 <strong>100 点</strong>自动转为 <strong>1 点${link("point-types", "能力点")}</strong>，可自由分配。一次可兑换多点，余数留到下一次。</p>` +
         formula("累计经验 = 已有经验 + 本次击杀经验", "新增能力点 = 向下取整(累计经验 ÷ 100)", "剩余经验 = 累计经验 − 100 × 新增能力点") +
-        `<p>例如已有 95 点经验，本次又获得 160 点，共 255 点，兑换 2 点能力点后余 55 点。兑换不会提升${link("guild-growth", "公会评级")}。</p>`],
+        experienceExample()],
       ["true-rank", "隐性真实评级",
         `<p>玩家的隐性真实评级由击杀时的各项属性推算。公会评级决定角色的${link("combat-ranks", "战斗力阶级")}，不直接代入经验公式。</p>
          <h3>建议算法 · 与本族各阶的标准属性比较</h3>
@@ -211,16 +257,27 @@
           "某阶门槛 = 5 × 本族从 F 到该阶的成长倍率之和") +
         `<p>取属性得分达到的最高阶。低于 F 阶门槛仍按 F 计算，最高为 SSS。即使公会评级没变，玩家加点后也可能跨过下一阶门槛。</p>` +
         pending("各项属性的权重，以及装备和临时效果是否计入真实评级。")],
-      ["experience-curve", "阶差与指数倍率",
-        `<p>${ranks.join("、")} 依次编号 0 至 8。用被击杀个体的评级减去玩家的隐性真实评级。敌方越强，经验增长越快。敌方越弱，经验衰减越快。</p>
-         <h3>建议公式 · 阶差越大，每多一阶的影响越大</h3>` +
-        formula("阶差 d = 敌方评级序号 − 玩家隐性真实评级序号", "经验倍率 M = 2 ^ [d × (8 + |d|) ÷ 16]", "本次击杀经验 = 敌方种族基础经验 × M") +
-        `<p>同阶时 d = 0，倍率为 1。敌方从同阶到高一阶，经验约乘 1.48，再高一阶约乘 1.61，再高一阶约乘 1.76。低相同阶数时取对应倍率的倒数。</p>` +
+      ["experience-curve", "阶差与经验倍率曲线",
+        `<p>同阶获得 1 倍基础经验。越阶奖励趋近 <strong>${xpCurve.high} 倍</strong>，低阶收益趋近 <strong>${xpCurve.low} 倍</strong>。从同阶向两侧各跨出第一阶时，倍率变化最大。随后每多差一阶，新增的奖励或扣减逐渐减少。</p>
+         <h3>越阶奖励与低阶衰减</h3>
+         <p>${ranks.join("、")} 依次编号 0 至 8。试算采用两组递减系数。</p>
+         <ul>
+           <li><strong>越阶奖励</strong>　敌方每高一阶，倍率就向 ${xpCurve.high} 倍靠近，补上剩余差距的 ${percentage.format(1 - xpCurve.rewardDecay)}。从同阶的 1 倍起算，高一阶为 ${xpFormat.format(experienceFactor(1))} 倍，此后每阶增量为上一步的 ${percentage.format(xpCurve.rewardDecay)}。</li>
+           <li><strong>低阶衰减</strong>　敌方低一阶时获得 ${xpFormat.format(experienceFactor(-1))} 倍经验。此后每低一阶，新增扣减为上一步扣减量的 ${percentage.format(xpCurve.penaltyDecay)}。</li>
+         </ul>` +
+        formula("阶差 d = 敌方评级序号 − 玩家隐性真实评级序号",
+          "同阶（d = 0）　M = 1",
+          `敌方较高（d > 0）　M = ${xpCurve.high} − ${xpCurve.high - 1} × ${xpCurve.rewardDecay} ^ d`,
+          `敌方较低（d < 0）　M = ${xpCurve.low} + ${1 - xpCurve.low} × ${xpCurve.penaltyDecay} ^ |d|`,
+          "本次击杀经验 = 敌方种族基础经验 × 倍率 M") +
+        `<p><strong>${xpCurve.high} 倍是公式的理论极限。</strong>从 F 到 SSS 最多相差八阶，按这组系数，实际最高奖励约为 ${numberFormat.format(experienceFactor(ranks.length - 1))} 倍。</p>` +
+        experienceChart() +
+        `<p>从同阶开始，敌方每高一阶，前三次倍率分别增加 ${experienceSteps(1)}。反过来，敌方每低一阶，前三次倍率分别减少 ${experienceSteps(-1)}。</p>` +
         table(["相差阶数", "敌方较低", "敌方较高"], ranks.map((_, d) => [
           d || "同阶", `× ${xpFormat.format(experienceFactor(-d))}`, `× ${xpFormat.format(experienceFactor(d))}`
-        ]), "建议倍率对照 · 按完整精度累计，仅展示时取近似值") +
-        `<p>例如玩家真实评级为 B，敌方种族基础经验为 20。击杀 F 阶个体得 2.5 点，B 阶得 20 点，SSS 阶得 160 点。</p>` +
-        pending("各族基础经验、指数系数与经验精度。相差八阶时，试算范围为 1/256 至 256 倍，是否限制单次收益需结合越阶击杀难度确定。")],
+        ]), "阶差倍率对照 · 按完整精度累计，仅展示时取近似值") +
+        `<p>例如玩家真实评级为 B，敌方种族基础经验为 ${xpExample.base}。击杀 C、B、A、S、SS 阶个体，依次获得 ${[-1, 0, 1, 2, 3].map(d => xpFormat.format(xpExample.base * experienceFactor(d))).join("、")} 点经验。</p>` +
+        pending("各族基础经验、越阶奖励与低阶衰减的具体递减系数及经验精度。")],
       ["experience-preview", "击杀经验试算",
         `<p>按建议公式试算。示例只取体能、魔素、速度三项，初始值分别为 ${sampleAttributes.map(([, , base]) => base).join("、")}，权重相等。九阶成长倍率依次取 1 至 9。</p>` +
         experienceFields() +
@@ -752,7 +809,20 @@
         table(["观察距离", "模型精度"], [
           ["近距离", "高精度"], ["中距离", "中等精度"], ["远距离", "低精度"], ["超远距离", "极低精度或空模块"]
         ]) +
-        `<p>巨型山脉若在超远处仍清晰可辨，用极简模型保留山脊和整体轮廓。</p>`],
+        `<p>巨型山脉若在超远处仍清晰可辨，用极简模型保留山脊和整体轮廓。</p>
+         <p><a class="primary-action" href="#world-editor">打开世界地形编辑器</a></p>`],
+      ["terrain-editor", "世界地形编辑器与方案库",
+        `<p>参照${link("terrain", "世界地形图")}绘制底色地形，按需叠加行旅图据点。通过海拔图和三维预览核对山脊、河道和海岸。<a href="#world-editor">地图方案库</a>按缩略图列出当前浏览器保存的设计。点图可继续绘制，切换资料时保留当前编辑。不同设备间可用方案备份迁移。</p>
+         <p>建模包同时提供 Blender 和 Unity 导入工具。按设定宽高划分地块，边缘不足整块时保留实际范围。相邻块即使切换不同精度，共用边上的海拔、法线和地表权重也应一致。</p>` +
+        pending("世界的实际长宽、地貌高度、采样间距、分块尺寸与各级切换阈值。初始草案仅供试绘，浮岚岛的悬空部分需另建模型。")],
+      ["terrain-vegetation", "地表与花草树石",
+        `<p>草地、雪地、沙漠、泥路、山石和近岸珊瑚礁以权重过渡。「布景」按花、草、树、石分类，样例包含 8 种花、8 种草、14 种树与 12 种石头。同一品种复用一套原型，分别保存位置、朝向、大小和风摆相位。</p>
+         <p>地形修改后，实例贴合新地面。淹没的陆生植物暂时隐藏，河卵石、砾石与其他岩石可保留在水下。花草树石各有近、中、远三档模型，过远时剔除。平缓草地可在相机附近补充草坪。</p>` +
+        pending("正式纹理、原型、平台密度预算与各品种的切换距离。")],
+      ["terrain-seasons", "同一片林地的四季",
+        `<p>在<a href="#world-editor">方案库</a>打开「四季林地」可对照同一机位。春天樱花盛开，夏季绿叶茂密，秋天落叶树与草地渐黄。冬季枝干更明显，树冠和地面覆雪。回春时积雪逐片消退。切换季节保留地表绘制、河床高度和布景位置。</p>
+         <p>根部固定，草尖和枝梢随风弯曲。相邻植株共享阵风方向，各自的反应随位置、相位与频率改变。岩石保持静止。可分别关风和切换精度，核对风动、远景轮廓和过渡。</p>` +
+        pending("四季轮播用于美术校对。游戏中的季节周期、地区气候差异与积雪规则待确认。")],
       ["water-modeling", "河流与近海建模",
         `<p>河流建出河床，近海建出珊瑚礁底。透过水面观察时，浅处能看清水下地形，随水深增加，细节平滑变得模糊。</p>
          <p>${link("movement", "核对入水与水面游泳规则")} · ${link("technical-notes", "查看移动视角验收要点")}</p>`]

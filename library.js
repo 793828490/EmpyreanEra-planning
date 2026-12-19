@@ -121,6 +121,7 @@
   // 目录中的入口、页头与全库检索共用同一套标题。
   const toc = [
     ["geography","世界地图","地理与聚落","map"],
+    ["world-editor","地形编辑器","地理与聚落","feather"],
     ["regions","地域志","地理与聚落","mountain"],
     ["institutions","国家与城镇","地理与聚落","fortress"],
     ["landmarks","建筑与地标","地理与聚落","temple"],
@@ -606,7 +607,7 @@
     };
     for(const p of meta) {
       if(p.area==="saved") continue;
-      add(p.id,p.title,areaNames[p.area],[p.summary]);
+      add(p.id,p.title,areaNames[p.area],[p.id==="world-editor"?"地图方案库、海拔、花草树石、河床、四季林地、Blender 与 Unity LOD":p.summary]);
       essays[p.id]?.forEach((part,i)=>add(p.id+"-part-"+(i+1),part.title,p.title,part.paragraphs));
     }
     add("family-"+families.indexOf("魔物"),"魔物图鉴","子种族图鉴",["按分布地域、外形和习性查找魔物。"]);

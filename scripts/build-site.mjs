@@ -6,13 +6,25 @@ import {
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { libraryAssets } from "./check-library.mjs";
+import { checkEmbeddedTools } from "./embed-terrain-tools.mjs";
 
 // 仓库是唯一源码入口，构建位置与执行命令时的工作目录无关。
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 const output = join(root, "pakage");
+// 显式选择本地验收版时才附带工程与实拍。常规发布保留操作说明。
+const includeReview = process.argv.includes("--with-unity-review");
+const reviewFiles = [
+  "晴空纪-地形验收.zip", "Unity-四季巡览.mp4", "实测截图/08-Creek.png",
+  "实测截图/10-grid.png", "实测截图/11-specimen-21.png"
+];
 // 只发布当前资料库使用的图片、字体和许可。地图网页数据由首页的脚本引用单独纳入。
-const assetFolders = new Set(["map", "bestiary", "settlements", "settlements/thumbs", "settlements/index", "fonts"]);
+const assetFolders = new Set(["map", "bestiary", "settlements", "settlements/thumbs", "settlements/index", "fonts", "terrain"]);
 const interfaceFiles = new Set(["crest.svg", "margin.webp", "storm-range.webp", "title-ink.webp", "fonts/display.woff2", "fonts/zcoolxiaowei-OFL.txt"]);
+
+for (const season of [0, 1, 2, 3]) {
+  interfaceFiles.add(`terrain/catalog-${season}.png`);
+  interfaceFiles.add(`terrain/forest-${season}.jpg`);
+}
 
 /** 拒绝文件链接、目录联接和越界路径，避免从其他工程引入文件或替换外部目录。 */
 function verifyPath(path) {
@@ -49,8 +61,8 @@ function copyAssets(target, folder = "") {
 }
 
 /** 仅解析本站使用的带引号的脚本和样式标签。按原始文件字节生成版本，保留其他参数和锚点。 */
-function buildIndex(target) {
-  const index = join(root, "index.html");
+function buildIndex(target, page = "index.html") {
+  const index = join(root, page);
   verifyPath(index);
   const html = readFileSync(index, "utf8").replace(/<!--[\s\S]*?-->|<(?:script|link)\b[^>]*>/gi, tag => {
     if (tag.startsWith("<!--")) return tag;
@@ -60,8 +72,9 @@ function buildIndex(target) {
     return tag.replace(attribute, (_, prefix, quote, url) => {
       const [, base, query = "", fragment = ""] = url.match(/^([^?#]*)(\?[^#]*)?(#.*)?$/);
       const name = decodeURIComponent(base).replace(/^\.\//, "");
-      if (name !== "assets/map/journey-atlas.js" && !/^[\p{L}\p{N}_-][\p{L}\p{N}_.-]*\.(?:m?js|css)$/u.test(name)) {
-        throw new Error(`首页仅允许引用根目录脚本、样式和行旅图数据：${url}`);
+      const editor = /^terrain\/[a-z-]+\.(?:js|css)$/.test(name);
+      if (!editor && name !== "assets/map/journey-atlas.js" && !/^[\p{L}\p{N}_-][\p{L}\p{N}_.-]*\.(?:m?js|css)$/u.test(name)) {
+        throw new Error(`${page} 引用了不支持的脚本或样式路径：${url}`);
       }
       const path = join(root, name);
       verifyPath(path);
@@ -73,7 +86,21 @@ function buildIndex(target) {
       return prefix + quote + base + "?" + params.toString().replaceAll("&", "&amp;") + fragment + quote;
     });
   });
-  writeFileSync(join(target, "index.html"), html);
+  const mode = includeReview ? "bundle" : "guide";
+  writeFileSync(join(target, page), html.replace('data-unity-review="local"', `data-unity-review="${mode}"`));
+}
+
+function copyReview(target) {
+  const folder = join(root, "UnityReview");
+  verifyPath(folder);
+  verifyPath(join(folder, "实测截图"));
+  for (const key of reviewFiles) {
+    const from = join(folder, key);
+    if (!verifyPath(from).isFile()) throw new Error(`缺少验收文件 ${key}`);
+    const to = join(target, "UnityReview", key);
+    mkdirSync(dirname(to), {recursive:true});
+    copyFileSync(from, to);
+  }
 }
 
 // 先在同一磁盘准备完整的新包，旧包只在全部写入成功后才会移走。
@@ -84,7 +111,12 @@ let keepBackup = false;
 try {
   copyAssets(next);
   for (const key of [...interfaceFiles, ...libraryAssets]) verifyPath(join(next, "assets", key));
+  verifyPath(join(root,"terrain"));
+  checkEmbeddedTools();
+  mkdirSync(join(next,"terrain"));
   buildIndex(next);
+  buildIndex(next,"terrain.html");
+  if (includeReview) copyReview(next);
   if (lstatSync(output, { throwIfNoEntry: false })) {
     if (!verifyPath(output).isDirectory()) throw new Error("pakage 必须是普通目录。");
     verifyTree(output);

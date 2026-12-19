@@ -41,7 +41,8 @@
       const journey=map.showSettlements;
       const heading=document.querySelector(".page-title-row");
       heading.insertAdjacentHTML("beforeend",`<nav class="map-tabs" aria-label="地图专题">${[2,1,0].map(i=>
-        `<a href="#${mapIds[i]}" ${i===this.index?'aria-current="page"':""}>${icon(["mountain","globe","map"][i])}${esc(world.maps[i].label)}</a>`).join("")}</nav>`);
+        `<a href="#${mapIds[i]}" ${i===this.index?'aria-current="page"':""}>${icon(["mountain","globe","map"][i])}${esc(world.maps[i].label)}</a>`).join("")}
+        <a class="terrain-entry" href="#world-editor">${icon("feather")}地形编辑器</a></nav>`);
       root.innerHTML=`<div class="map-columns">
         <section class="map-work" aria-label="${esc(map.label)}">
           <div class="map-frame">
